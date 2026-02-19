@@ -1,0 +1,5 @@
+enum ProcessingType {
+  face,
+  document,
+}
+
