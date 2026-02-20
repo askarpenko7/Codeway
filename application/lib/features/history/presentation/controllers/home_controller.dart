@@ -51,6 +51,15 @@ class HomeController extends GetxController {
     );
   }
 
+  /// Explicitly reloads items from the repository.
+  ///
+  /// Called as a safety net when returning to the home screen to ensure the
+  /// list is up-to-date even if a stream event was missed.
+  Future<void> refreshItems() async {
+    items.value = await _repository.getAll();
+    isLoading.value = false;
+  }
+
   @override
   void onClose() {
     _watchSubscription?.cancel();

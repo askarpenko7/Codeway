@@ -348,30 +348,31 @@ class _DocumentThumbnailWithExpand extends StatelessWidget {
       return const AppPdfBadge();
     }
 
-    return AspectRatio(
-      aspectRatio: 3 / 4,
-      child: ClipRRect(
-        borderRadius: AppRadii.md,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              color: AppColors.surfaceContainer,
-              child: Image.file(
-                file,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                height: double.infinity,
-                errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
+    return GestureDetector(
+      onTap: hasPdf ? onOpenPdf : null,
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: ClipRRect(
+          borderRadius: AppRadii.md,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Container(
+                color: AppColors.surfaceContainer,
+                child: Image.file(
+                  file,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder:
+                      (_, _, _) => const Center(child: AppPdfBadge()),
+                ),
               ),
-            ),
-            // Expand button (bottom-right) -- opens PDF in system viewer
-            if (hasPdf)
-              Positioned(
-                bottom: 12,
-                right: 12,
-                child: GestureDetector(
-                  onTap: onOpenPdf,
+              // Expand button (bottom-right) -- opens PDF in system viewer
+              if (hasPdf)
+                Positioned(
+                  bottom: 12,
+                  right: 12,
                   child: ClipOval(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
@@ -391,8 +392,8 @@ class _DocumentThumbnailWithExpand extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

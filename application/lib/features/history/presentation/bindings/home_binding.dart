@@ -16,6 +16,7 @@ class HomeBinding extends Bindings {
         repository: Get.find<HistoryRepository>(),
         fileStorageService: Get.find<FileStorageService>(),
       ),
+      fenix: true,
     );
   }
 }

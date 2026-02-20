@@ -71,8 +71,13 @@ class HomeScreen extends GetView<HomeController> {
   // Navigation
   // ---------------------------------------------------------------------------
 
-  void _onItemTap(HistoryItem item) {
-    Get.toNamed(AppRoutes.historyDetail, arguments: item.id);
+  Future<void> _onItemTap(HistoryItem item) async {
+    await Get.toNamed(AppRoutes.historyDetail, arguments: item.id);
+    // Refresh items when returning from the detail screen to ensure the list
+    // reflects any deletions that occurred while on the detail screen.
+    if (Get.isRegistered<HomeController>()) {
+      controller.refreshItems();
+    }
   }
 
   void _showCaptureModal(BuildContext context) {

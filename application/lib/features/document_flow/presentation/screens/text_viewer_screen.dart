@@ -8,8 +8,8 @@ import 'package:application/features/document_flow/presentation/controllers/text
 /// Full-screen viewer for OCR-extracted text.
 ///
 /// Displays the recognized text in a scrollable body with comfortable padding
-/// and readable typography. The bottom action bar provides Copy, Share, and
-/// Save actions.
+/// and readable typography. The bottom action bar provides Copy and
+/// Save to Files actions.
 ///
 /// Receives the text string via [Get.arguments] as a [String].
 class TextViewerScreen extends GetView<TextViewerController> {
@@ -69,20 +69,11 @@ class TextViewerScreen extends GetView<TextViewerController> {
                         ),
                         ActionBarItem(
                           icon: const Icon(
-                            Icons.share_outlined,
+                            Icons.save_alt_rounded,
                             color: AppColors.textPrimary,
                             size: 20,
                           ),
-                          label: 'Share',
-                          onTap: controller.shareText,
-                        ),
-                        ActionBarItem(
-                          icon: const Icon(
-                            Icons.download_outlined,
-                            color: AppColors.textPrimary,
-                            size: 20,
-                          ),
-                          label: 'Save',
+                          label: 'Save to Files',
                           onTap: controller.saveText,
                         ),
                       ],

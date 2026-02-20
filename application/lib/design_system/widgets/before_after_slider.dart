@@ -32,6 +32,7 @@ class BeforeAfterSlider extends StatefulWidget {
     required this.beforeImagePath,
     required this.afterImagePath,
     this.onExpandTap,
+    this.aspectRatio,
     this.initialPosition = 0.55,
     super.key,
   });
@@ -45,6 +46,13 @@ class BeforeAfterSlider extends StatefulWidget {
   /// Called when the expand icon button in the bottom-right corner is tapped.
   final VoidCallback? onExpandTap;
 
+  /// Aspect ratio (width / height) of the container.
+  ///
+  /// When `null`, the widget reads the dimensions of [beforeImagePath] and
+  /// uses its native aspect ratio. Falls back to 3:4 while loading or on
+  /// error.
+  final double? aspectRatio;
+
   /// Initial slider position from 0.0 (fully left) to 1.0 (fully right).
   /// Defaults to 0.55, matching the Figma design.
   final double initialPosition;
@@ -55,11 +63,40 @@ class BeforeAfterSlider extends StatefulWidget {
 
 class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
   late double _sliderPosition;
+  double? _resolvedAspectRatio;
 
   @override
   void initState() {
     super.initState();
     _sliderPosition = widget.initialPosition.clamp(0.0, 1.0);
+    if (widget.aspectRatio == null) {
+      _resolveImageAspectRatio();
+    }
+  }
+
+  @override
+  void didUpdateWidget(BeforeAfterSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.aspectRatio == null &&
+        oldWidget.beforeImagePath != widget.beforeImagePath) {
+      _resolveImageAspectRatio();
+    }
+  }
+
+  Future<void> _resolveImageAspectRatio() async {
+    final file = File(widget.beforeImagePath);
+    if (!await file.exists()) return;
+    final bytes = await file.readAsBytes();
+    final codec = await instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    final image = frame.image;
+    if (mounted) {
+      setState(() {
+        _resolvedAspectRatio = image.width / image.height;
+      });
+    }
+    image.dispose();
+    codec.dispose();
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details, double maxWidth) {
@@ -73,8 +110,9 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final ratio = widget.aspectRatio ?? _resolvedAspectRatio ?? 3 / 4;
     return AspectRatio(
-      aspectRatio: 3 / 4,
+      aspectRatio: ratio,
       child: ClipRRect(
         borderRadius: AppRadii.md,
         child: Container(

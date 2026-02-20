@@ -109,8 +109,22 @@ class AppCameraController extends GetxController {
   }
 
   /// Disposes the current camera controller and resets state.
+  ///
+  /// Explicitly turns off the flash before disposal to prevent the torch
+  /// from staying on after navigating away from the camera screen.
   Future<void> _disposeCamera() async {
     isInitialized.value = false;
+
+    // Turn off flash/torch before disposing to prevent it staying on.
+    if (isFlashOn.value && _cameraController != null) {
+      try {
+        await _cameraController!.setFlashMode(FlashMode.off);
+      } catch (_) {
+        // Ignore errors -- the camera may already be in a bad state.
+      }
+    }
+    isFlashOn.value = false;
+
     await _cameraController?.dispose();
     _cameraController = null;
   }
@@ -118,6 +132,21 @@ class AppCameraController extends GetxController {
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
+
+  /// Turns off the flash/torch immediately.
+  ///
+  /// Must be called **before** any navigation away from the camera screen,
+  /// because GetX may not invoke [onClose] immediately when using
+  /// `Get.toNamed`, leaving the torch physically on.
+  Future<void> _turnOffFlash() async {
+    if (!isFlashOn.value || _cameraController == null) return;
+    try {
+      await _cameraController!.setFlashMode(FlashMode.off);
+    } catch (_) {
+      // Ignore -- camera may already be releasing.
+    }
+    isFlashOn.value = false;
+  }
 
   /// Toggles the flash between on and off.
   ///
@@ -167,6 +196,11 @@ class AppCameraController extends GetxController {
       );
 
       final xFile = await _cameraController!.takePicture();
+
+      // Turn off flash immediately after capture so the torch does not stay
+      // on while the caller navigates to the processing screen.
+      await _turnOffFlash();
+
       return xFile.path;
     } catch (_) {
       return null;
@@ -178,6 +212,9 @@ class AppCameraController extends GetxController {
   /// Opens the system image picker (gallery) and navigates to the processing
   /// screen if an image is selected.
   Future<void> pickFromGallery() async {
+    // Turn off flash before opening picker / navigating away.
+    await _turnOffFlash();
+
     final picker = ImagePicker();
     final image = await picker.pickImage(source: ImageSource.gallery);
     if (image != null) {

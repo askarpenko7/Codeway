@@ -231,57 +231,14 @@ class _FaceDetailLayout extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Processed output image with expand button
+                // Before/after slider with auto aspect-ratio detection.
                 // Tap image or expand button for full-screen preview.
                 GestureDetector(
                   onTap: onExpand,
-                  child: AspectRatio(
-                    aspectRatio: 3 / 4,
-                    child: ClipRRect(
-                      borderRadius: AppRadii.md,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.file(
-                            File(displayPath),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const ColoredBox(
-                              color: AppColors.surfaceContainer,
-                              child: SizedBox.expand(),
-                            ),
-                          ),
-                          // Expand button (bottom-right)
-                          Positioned(
-                            bottom: 12,
-                            right: 12,
-                            child: GestureDetector(
-                              onTap: onExpand,
-                              child: ClipOval(
-                                child: BackdropFilter(
-                                  filter: ImageFilter.blur(
-                                    sigmaX: 8,
-                                    sigmaY: 8,
-                                  ),
-                                  child: Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Color(0x80000000),
-                                    ),
-                                    child: const Icon(
-                                      Icons.fullscreen_rounded,
-                                      color: Colors.white,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  child: BeforeAfterSlider(
+                    beforeImagePath: item.inputImagePath,
+                    afterImagePath: displayPath,
+                    onExpandTap: onExpand,
                   ),
                 ),
 
@@ -502,30 +459,31 @@ class _DocumentThumbnailWithExpand extends StatelessWidget {
       return const AppPdfBadge();
     }
 
-    return AspectRatio(
-      aspectRatio: 3 / 4,
-      child: ClipRRect(
-        borderRadius: AppRadii.md,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              color: AppColors.surfaceContainer,
-              child: Image.file(
-                file,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                height: double.infinity,
-                errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
+    return GestureDetector(
+      onTap: hasPdf ? onOpenPdf : null,
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: ClipRRect(
+          borderRadius: AppRadii.md,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Container(
+                color: AppColors.surfaceContainer,
+                child: Image.file(
+                  file,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder:
+                      (_, _, _) => const Center(child: AppPdfBadge()),
+                ),
               ),
-            ),
-            // Expand button (bottom-right) -- opens PDF in system viewer
-            if (hasPdf)
-              Positioned(
-                bottom: 12,
-                right: 12,
-                child: GestureDetector(
-                  onTap: onOpenPdf,
+              // Expand button (bottom-right) -- opens PDF in system viewer
+              if (hasPdf)
+                Positioned(
+                  bottom: 12,
+                  right: 12,
                   child: ClipOval(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
@@ -545,8 +503,8 @@ class _DocumentThumbnailWithExpand extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
