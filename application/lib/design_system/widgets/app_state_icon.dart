@@ -18,23 +18,15 @@ enum AppStateIconVariant {
 /// for convenience.
 class AppStateIcon extends StatelessWidget {
   /// Creates a state icon with an explicit [variant].
-  const AppStateIcon({
-    required this.variant,
-    required this.child,
-    super.key,
-  });
+  const AppStateIcon({required this.variant, required this.child, super.key});
 
   /// Muted / neutral variant.
-  const AppStateIcon.muted({
-    required this.child,
-    super.key,
-  }) : variant = AppStateIconVariant.muted;
+  const AppStateIcon.muted({required this.child, super.key})
+    : variant = AppStateIconVariant.muted;
 
   /// Error variant.
-  const AppStateIcon.error({
-    required this.child,
-    super.key,
-  }) : variant = AppStateIconVariant.error;
+  const AppStateIcon.error({required this.child, super.key})
+    : variant = AppStateIconVariant.error;
 
   /// The visual variant (muted or error).
   final AppStateIconVariant variant;
@@ -46,16 +38,15 @@ class AppStateIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final bgColor = switch (variant) {
       AppStateIconVariant.muted => AppColors.surface,
-      AppStateIconVariant.error => const Color(0x1FCF6679), // rgba(207,102,121,0.12)
+      AppStateIconVariant.error => const Color(
+        0x1FCF6679,
+      ), // rgba(207,102,121,0.12)
     };
 
     return Container(
       width: 80,
       height: 80,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: bgColor,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: bgColor),
       alignment: Alignment.center,
       child: child,
     );

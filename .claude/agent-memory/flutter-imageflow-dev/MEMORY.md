@@ -29,7 +29,8 @@
 - google_mlkit_face_detection: ^0.12.0, google_mlkit_text_recognition: ^0.14.0
 - pdf: ^3.11.2, path_provider: ^2.1.5, uuid: ^4.5.1
 - permission_handler: ^11.3.1 (resolved to 11.4.0)
-- share_plus: ^10.1.4 (API: `Share.shareXFiles([XFile(path)])`, NOT SharePlus.instance)
+- share_plus: ^10.1.4 (use `ShareHelper.shareFile(path)` -- see Utilities below)
+- intl: ^0.19.0 (date formatting via `DateFormatter` utility)
 - open_filex: ^4.5.0 (API: `OpenFilex.open(path)`)
 - gal: ^2.3.0 (API: `Gal.putImage(path)` for images, `Gal.putVideo` for videos)
 
@@ -75,16 +76,17 @@
   - No dependency on StorageService -- takes box directly
 
 ## File Storage (M2)
-- `FilePaths`: `lib/core/utils/file_paths.dart` (abstract class, not abstract final -- pre-existing pattern)
+- `FilePaths`: `lib/core/utils/file_paths.dart` (abstract class)
+  - `init()` must be called in main.dart before anything else (caches docs dir)
+  - `toRelative(abs)` / `toAbsolute(rel)` for iOS sandbox UUID rotation safety
   - All dirs under `imageflow/` subdirectory of app documents
   - Four getters: `originalsDir`, `processedDir`, `thumbnailsDir`, `pdfsDir`
-  - Private `_appRoot` getter for the `imageflow/` parent directory
   - Lazy creation: each getter creates directory on first access if it doesn't exist
-  - Old getters (`processedImagesDir`, `pdfDir`) were replaced; no other files referenced them
 - `FileStorageService`: `lib/core/services/file_storage_service.dart` (concrete class, not abstract)
   - Uses `Uuid().v4()` for unique filenames in `saveOriginal`
   - `saveOriginal` copies file preserving extension; other save methods write Uint8List bytes
   - `deleteFiles` silently skips non-existent paths
+- `HistoryItemMapper` converts abs<->relative paths at persistence boundary (see bugfixes.md)
 
 ## Permissions (M2)
 - `PermissionService`: `lib/core/services/permission_service.dart` (concrete class)
@@ -101,7 +103,7 @@
   - Registers `FileStorageService` (lazy singleton)
   - Registers `PermissionService` (lazy singleton)
   - Expects `Box<HistoryItemModel>` already in GetX DI (registered in main.dart)
-- `main.dart`: Hive adapters registered AFTER `Hive.initFlutter()`, box opened and put into GetX DI via `Get.put`
+- `main.dart`: `FilePaths.init()` first, then Hive adapters registered AFTER `Hive.initFlutter()`, box opened and put into GetX DI via `Get.put`
   - Box name constant: `kHistoryBoxName = 'history'`
   - Registration order: ProcessingTypeAdapter first, then HistoryItemModelAdapter
 - `app.dart`: `initialBinding: InitialBinding()` on `GetMaterialApp`
@@ -136,14 +138,14 @@
   - `Rx<HistoryItem?> item`, `RxBool isLoading`
   - `onInit()` reads `Get.arguments` as String? ID, loads via `repository.getById(id)`
   - `deleteItem()` returns bool, collects file paths, deletes from repo + disk
-  - `shareItem()` uses `Share.shareXFiles` (face: output/input image; document: PDF)
+  - `shareItem()` uses `ShareHelper.shareFile` (face: output/input image; document: PDF)
   - `saveToGallery()` uses `Gal.putImage` (face: output image; document: input image)
   - `openPdf()` uses `OpenFilex.open` on item.pdfPath
 - `HistoryDetailBinding`: `lib/features/history/presentation/bindings/history_detail_binding.dart`
   - Same pattern as HomeBinding
 - `HistoryDetailScreen`: `lib/features/history/presentation/screens/history_detail_screen.dart`
   - `GetView<HistoryDetailController>`, uses `Obx` for reactive item
-  - Face layout: AppTopBar "Face Result" + back, date caption, image container (ClipRRect+Image.file), action bar
+  - Face layout: AppTopBar "Face Result" + back, date caption (DateFormatter.dateAndTime), BeforeAfterSlider with expand, action bar
   - Document layout: AppTopBar "PDF Created" + back, centered with Spacers, AppPdfBadge, title (pageTitle), metadata (middot-separated), action bar, "Open PDF" AppPrimaryButton
   - Delete: shows confirmation bottom sheet, then `Get.offAllNamed(AppRoutes.home)` + post-frame snackbar
   - Not-found state: AppStateIcon.error + "Item not found" + "Go Back" button
@@ -176,13 +178,10 @@
   - No-permission state: back button, centered AppStateIcon.muted (no_photography_outlined), title "Camera Access Required", description, Open Settings + Use Gallery Instead buttons, maxWidth 260
 - Routes: `/camera` now uses `CameraScreen` + `CameraBinding` (not placeholder)
 
-## EXIF Orientation / ML Kit Bug (CRITICAL - FIXED TWICE)
-- `InputImage.fromFilePath` does NOT reliably handle EXIF orientation for ML Kit face detection on iOS
-- Fix: `ImageOrientation` utility (`lib/core/utils/image_orientation.dart`) reads raw EXIF via `img.decodeJpgExif()`, then decodes+re-encodes if non-trivial orientation found
-- CRITICAL: `image` pkg v4 auto-bakes EXIF orientation during JPEG decode AND clears the tag. NEVER check `decoded.exif.imageIfd.hasOrientation` after `decodeImage()` -- always false. Use `decodeJpgExif(rawBytes)` on the original file bytes instead.
-- Applied in: `DetectFacesUseCase`, `RecognizeTextUseCase`, `FaceProcessingService`, `DocumentProcessingService`
-- All downstream pixel ops MUST use normalized image (bounding box coordinates match normalized dims)
-- See `debugging.md` for full analysis of both rounds of fixes
+## EXIF Orientation / ML Kit Bug
+- See `bugfixes.md` for full details on EXIF fix and iOS sandbox UUID rotation fix
+- `ImageOrientation` utility: `getApplicationCacheDirectory()/normalized/` for temp normalized files
+- Processing services copy to persistent docs dir via `saveOriginal(normalizedPath)`
 
 ## Completed Milestones
 - M1-M8 ALL COMPLETE (all tasks and verification checkboxes done)
@@ -204,14 +203,14 @@
   - `Rx<ProcessingResult?> result`, `RxBool isSaved`, `Rx<DateTime> createdAt`
   - `_loadFromArguments()`: accepts `ProcessingResult` (new, isSaved=false) or `HistoryItem` (from history, isSaved=true)
   - `saveToHistory()`: creates HistoryItem with Uuid, saves via repo, navigates to home with `Get.offAllNamed`
-  - `shareItem()`: `Share.shareXFiles([XFile(outputPath)])`
+  - `shareItem()`: `ShareHelper.shareFile(current.outputPath)`
   - `saveToGallery()`: `Gal.putImage(outputPath)`, returns bool
   - `deleteItem()`: deletes from repo (if saved) + disk files, returns bool
 - `FaceResultBinding`: `lib/features/face_flow/presentation/bindings/face_result_binding.dart`
   - Same pattern as HistoryDetailBinding
 - `FaceResultScreen`: `lib/features/face_flow/presentation/screens/face_result_screen.dart`
   - `GetView<FaceResultController>`, `Obx` for reactive result
-  - Layout: AppTopBar "Face Result" + back, date caption, BeforeAfterSlider, ActionBar, conditional Done button
+  - Layout: AppTopBar "Face Result" + back, date caption (hidden for new captures, shown for history), BeforeAfterSlider, ActionBar, conditional Done button
   - Done button: only shown when `!isSaved`, calls `saveToHistory()`
   - Expand button: navigates to fullScreenPreview with `{inputPath, outputPath}` map arguments
   - Delete: confirmation bottom sheet, `Get.offAllNamed(AppRoutes.home)` + post-frame snackbar
@@ -220,19 +219,33 @@
 
 ## Full-Screen Face Preview (M8)
 - `PreviewController`: `lib/features/face_flow/presentation/controllers/preview_controller.dart`
-  - No DI deps -- reads `Get.arguments` map with `inputPath`/`outputPath` keys
-  - `RxBool isBwEnabled`, `RxDouble zoomScale`, `RxBool isZooming`
-  - `toggleBw()`, `currentImagePath` getter, `shareImage()`, `saveToGallery()`
+  - No DI deps -- reads `Get.arguments` map with `inputPath`/`outputPath`/`hideToggle` keys
+  - `RxBool isBwEnabled`, `RxDouble zoomScale`, `RxBool isZooming`, `late final bool hideToggle`
+  - `toggleBw()`, `currentImagePath` getter (returns outputPath when hideToggle), `shareImage()`, `saveToGallery()`
 - `PreviewBinding`: `lib/features/face_flow/presentation/bindings/preview_binding.dart`
   - Simple `Get.lazyPut<PreviewController>`
 - `FullScreenPreviewScreen`: `lib/features/face_flow/presentation/screens/full_screen_preview.dart`
   - Background: #0A0A10, InteractiveViewer with TransformationController
   - `_ZoomableImage` StatefulWidget (owns TransformationController, reports scale to controller)
   - Top overlay: back + share + save icon buttons, previewTopOverlay gradient
-  - Bottom overlay: "B&W Filter" label + custom _BwToggle, previewBottomOverlay gradient
+  - Bottom overlay: "B&W Filter" label + custom _BwToggle, previewBottomOverlay gradient; hidden when hideToggle=true
   - _BwToggle: 48x28 track, 22px knob, AnimatedContainer + AnimatedPositioned
   - Zoom indicator pill: shown when isZooming, displays "N.Nx" text
   - Overlays fade to 0.3 opacity when zoomed
+
+## Shared Utilities (post-M8)
+- `DateFormatter`: `lib/core/utils/date_formatter.dart` (abstract class)
+  - `dateOnly(DateTime)` -> "20 Feb, 2026", `dateAndTime(DateTime)` -> "20 Feb, 2026 2:22 PM"
+- `ShareHelper`: `lib/core/utils/share_helper.dart` (abstract class)
+  - `shareFile(path)` / `shareFiles(paths)` -> wraps `Share.shareXFiles`
+  - Uses `MediaQuery.sizeOf` for centered 1x1 Rect origin (NOT findRenderObject -- that was slow)
+- Share loading pattern: controllers have `RxBool isSharing`, screens show `_SharingOverlay` widget (see bugfixes.md)
+
+## Bug Fix Patterns (important for future reference)
+- GetX Obx: NEVER wrap in Obx if no `.obs`/`.value` is read inside the builder. Use conditional wrapping when path depends on a non-reactive flag (e.g., `hideToggle ? staticWidget : Obx(() => reactiveWidget)`)
+- PreviewController.hideToggle/inputPath/outputPath: plain fields (not `late final`) + `hasError` RxBool for missing files
+- HistoryDetailScreen._navigateToPreview: guards with `File.existsSync()` before navigation
+- FullScreenPreviewScreen: has `_ErrorState` widget for missing image files
 
 ## Document Flow (M7) Details
 - See `m7-document-flow.md` for service details

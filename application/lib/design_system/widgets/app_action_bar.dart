@@ -34,10 +34,7 @@ class ActionBarItem {
 /// Typically used with Share, Save, and Delete items.
 class AppActionBar extends StatelessWidget {
   /// Creates an action bar.
-  const AppActionBar({
-    required this.items,
-    super.key,
-  });
+  const AppActionBar({required this.items, super.key});
 
   /// The action items to display.
   final List<ActionBarItem> items;
@@ -61,8 +58,9 @@ class _ActionItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor =
-        item.isDestructive ? AppColors.error : AppColors.textSecondary;
+    final labelColor = item.isDestructive
+        ? AppColors.error
+        : AppColors.textSecondary;
 
     return GestureDetector(
       onTap: item.onTap,

@@ -22,9 +22,7 @@ void showAppSnackbar(BuildContext context, String message) {
             size: 20,
           ),
           const SizedBox(width: AppSpacing.smd),
-          Expanded(
-            child: Text(message, style: AppTypography.snackbar),
-          ),
+          Expanded(child: Text(message, style: AppTypography.snackbar)),
         ],
       ),
       backgroundColor: AppColors.surfaceContainerHigh,

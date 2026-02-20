@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
+import 'package:application/core/utils/date_formatter.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
 import 'package:application/features/face_flow/presentation/controllers/face_result_controller.dart';
@@ -35,16 +36,25 @@ class FaceResultScreen extends GetView<FaceResultController> {
             return _NotFoundState(onGoBack: () => Get.back());
           }
 
-          return _FaceResultLayout(
-            inputPath: result.inputPath,
-            outputPath: result.outputPath,
-            createdAt: controller.createdAt.value,
-            isSaved: controller.isSaved.value,
-            onShare: controller.shareItem,
-            onSave: () => _handleSave(context),
-            onDelete: () => _showDeleteConfirmation(context),
-            onDone: controller.saveToHistory,
-            onExpand: () => _navigateToPreview(result.inputPath, result.outputPath),
+          return Stack(
+            children: [
+              _FaceResultLayout(
+                inputPath: result.inputPath,
+                outputPath: result.outputPath,
+                // Only show date for items loaded from history (already saved).
+                createdAt: controller.isSaved.value
+                    ? controller.createdAt.value
+                    : null,
+                isSaved: controller.isSaved.value,
+                onShare: controller.shareItem,
+                onSave: () => _handleSave(context),
+                onDelete: () => _showDeleteConfirmation(context),
+                onDone: controller.saveToHistory,
+                onExpand: () =>
+                    _navigateToPreview(result.inputPath, result.outputPath),
+              ),
+              if (controller.isSharing.value) const _SharingOverlay(),
+            ],
           );
         }),
       ),
@@ -110,10 +120,7 @@ class FaceResultScreen extends GetView<FaceResultController> {
   void _navigateToPreview(String inputPath, String outputPath) {
     Get.toNamed(
       AppRoutes.fullScreenPreview,
-      arguments: {
-        'inputPath': inputPath,
-        'outputPath': outputPath,
-      },
+      arguments: {'inputPath': inputPath, 'outputPath': outputPath},
     );
   }
 }
@@ -154,10 +161,7 @@ class _NotFoundState extends StatelessWidget {
             const SizedBox(height: 28),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 220),
-              child: AppPrimaryButton(
-                label: 'Go Back',
-                onPressed: onGoBack,
-              ),
+              child: AppPrimaryButton(label: 'Go Back', onPressed: onGoBack),
             ),
           ],
         ),
@@ -173,7 +177,7 @@ class _FaceResultLayout extends StatelessWidget {
   const _FaceResultLayout({
     required this.inputPath,
     required this.outputPath,
-    required this.createdAt,
+    this.createdAt,
     required this.isSaved,
     required this.onShare,
     required this.onSave,
@@ -184,7 +188,10 @@ class _FaceResultLayout extends StatelessWidget {
 
   final String inputPath;
   final String outputPath;
-  final DateTime createdAt;
+
+  /// The creation date for display. Null when showing a new (unsaved) result,
+  /// so the date label is hidden.
+  final DateTime? createdAt;
   final bool isSaved;
   final VoidCallback onShare;
   final VoidCallback onSave;
@@ -203,15 +210,24 @@ class _FaceResultLayout extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Date label
-                Text(_formatDate(createdAt), style: AppTypography.caption),
-                const SizedBox(height: 10),
+                // Date label -- only shown for items loaded from history
+                if (createdAt != null) ...[
+                  Text(
+                    DateFormatter.dateAndTime(createdAt!),
+                    style: AppTypography.caption,
+                  ),
+                  const SizedBox(height: 10),
+                ],
 
-                // Before/After slider
-                BeforeAfterSlider(
-                  beforeImagePath: inputPath,
-                  afterImagePath: outputPath,
-                  onExpandTap: onExpand,
+                // Before/After slider (tap image or expand button for
+                // full-screen preview)
+                GestureDetector(
+                  onTap: onExpand,
+                  child: BeforeAfterSlider(
+                    beforeImagePath: inputPath,
+                    afterImagePath: outputPath,
+                    onExpandTap: onExpand,
+                  ),
                 ),
 
                 // Action bar
@@ -220,10 +236,7 @@ class _FaceResultLayout extends StatelessWidget {
                 // Spacer + Done button for new results only
                 if (!isSaved) ...[
                   const Spacer(),
-                  AppPrimaryButton(
-                    label: 'Done',
-                    onPressed: onDone,
-                  ),
+                  AppPrimaryButton(label: 'Done', onPressed: onDone),
                   const SizedBox(height: AppSpacing.lg),
                 ],
               ],
@@ -270,15 +283,20 @@ class _FaceResultLayout extends StatelessWidget {
   }
 }
 
-// =============================================================================
-// Shared helpers
-// =============================================================================
+/// Semi-transparent overlay with a centered spinner, shown while the system
+/// share sheet is being prepared.
+class _SharingOverlay extends StatelessWidget {
+  const _SharingOverlay();
 
-/// Formats a [DateTime] as "Jan 14, 2026" matching the Figma design.
-String _formatDate(DateTime date) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Color(0x80000000),
+      child: SizedBox.expand(
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      ),
+    );
+  }
 }

@@ -91,10 +91,7 @@ class _ProcessingState extends GetView<ProcessingController> {
             const SizedBox(height: 48),
 
             // Cancel button.
-            AppTextButton(
-              label: 'Cancel',
-              onPressed: controller.cancel,
-            ),
+            AppTextButton(label: 'Cancel', onPressed: controller.cancel),
           ],
         ),
       ),
@@ -137,10 +134,7 @@ class _ErrorState extends GetView<ProcessingController> {
             const SizedBox(height: 16),
 
             // Title.
-            const Text(
-              'Processing Failed',
-              style: AppTypography.sheetTitle,
-            ),
+            const Text('Processing Failed', style: AppTypography.sheetTitle),
             const SizedBox(height: 6),
 
             // Description.
@@ -221,10 +215,7 @@ class _NoFacesState extends GetView<ProcessingController> {
             const SizedBox(height: 16),
 
             // Title.
-            const Text(
-              'No Faces Detected',
-              style: AppTypography.sheetTitle,
-            ),
+            const Text('No Faces Detected', style: AppTypography.sheetTitle),
             const SizedBox(height: 6),
 
             // Description.
@@ -304,10 +295,7 @@ class _NoTextState extends GetView<ProcessingController> {
             const SizedBox(height: 16),
 
             // Title.
-            const Text(
-              'No Text Found',
-              style: AppTypography.sheetTitle,
-            ),
+            const Text('No Text Found', style: AppTypography.sheetTitle),
             const SizedBox(height: 6),
 
             // Description.
@@ -378,12 +366,7 @@ class _ImageThumbnail extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: file.existsSync()
-          ? Image.file(
-              file,
-              width: 120,
-              height: 120,
-              fit: BoxFit.cover,
-            )
+          ? Image.file(file, width: 120, height: 120, fit: BoxFit.cover)
           : const Center(
               child: Icon(
                 Icons.image_outlined,

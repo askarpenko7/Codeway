@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
+import 'package:application/core/utils/date_formatter.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
 import 'package:application/features/history/domain/entities/history_item.dart';
@@ -39,23 +41,66 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
             return _NotFoundState(onGoBack: () => Get.back());
           }
 
-          return switch (item.type) {
+          final layout = switch (item.type) {
             ProcessingType.face => _FaceDetailLayout(
-                item: item,
-                onShare: controller.shareItem,
-                onSave: () => _handleSave(context),
-                onDelete: () => _showDeleteConfirmation(context),
-              ),
+              item: item,
+              onShare: controller.shareItem,
+              onSave: () => _handleSave(context),
+              onDelete: () => _showDeleteConfirmation(context),
+              onExpand: () => _navigateToPreview(item),
+            ),
             ProcessingType.document => _DocumentDetailLayout(
-                item: item,
-                onShare: controller.shareItem,
-                onSave: () => _handleSave(context),
-                onDelete: () => _showDeleteConfirmation(context),
-                onOpenPdf: controller.openPdf,
-              ),
+              item: item,
+              onShare: controller.shareItem,
+              onSave: () => _handleSave(context),
+              onDelete: () => _showDeleteConfirmation(context),
+              onView: () => _navigateToDocumentPreview(item),
+            ),
           };
+
+          return Stack(
+            children: [
+              layout,
+              if (controller.isSharing.value) const _SharingOverlay(),
+            ],
+          );
         }),
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Navigation
+  // ---------------------------------------------------------------------------
+
+  void _navigateToPreview(HistoryItem item) {
+    final displayPath = item.outputImagePath ?? item.inputImagePath;
+
+    // Guard: do not navigate if the image file does not exist.
+    if (!File(displayPath).existsSync()) return;
+
+    Get.toNamed(
+      AppRoutes.fullScreenPreview,
+      arguments: <String, dynamic>{
+        'inputPath': item.inputImagePath,
+        'outputPath': displayPath,
+        'hideToggle': true,
+      },
+    );
+  }
+
+  void _navigateToDocumentPreview(HistoryItem item) {
+    final displayPath = item.outputImagePath ?? item.inputImagePath;
+
+    if (!File(displayPath).existsSync()) return;
+
+    Get.toNamed(
+      AppRoutes.fullScreenPreview,
+      arguments: <String, dynamic>{
+        'inputPath': displayPath,
+        'outputPath': displayPath,
+        'hideToggle': true,
+      },
     );
   }
 
@@ -154,10 +199,7 @@ class _NotFoundState extends StatelessWidget {
             const SizedBox(height: 28),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 220),
-              child: AppPrimaryButton(
-                label: 'Go Back',
-                onPressed: onGoBack,
-              ),
+              child: AppPrimaryButton(label: 'Go Back', onPressed: onGoBack),
             ),
           ],
         ),
@@ -172,23 +214,27 @@ class _NotFoundState extends StatelessWidget {
 
 /// Layout for face-type history items.
 ///
-/// Matches Figma "Face Result (from history)": top bar, date, image container
-/// (placeholder for Before/After slider from M8), action bar.
+/// Matches Figma "Face Result (from history)": top bar, date,
+/// [BeforeAfterSlider] with expand button, action bar.
 class _FaceDetailLayout extends StatelessWidget {
   const _FaceDetailLayout({
     required this.item,
     required this.onShare,
     required this.onSave,
     required this.onDelete,
+    required this.onExpand,
   });
 
   final HistoryItem item;
   final VoidCallback onShare;
   final VoidCallback onSave;
   final VoidCallback onDelete;
+  final VoidCallback onExpand;
 
   @override
   Widget build(BuildContext context) {
+    final displayPath = item.outputImagePath ?? item.inputImagePath;
+
     return Column(
       children: [
         const AppTopBar(title: 'Face Result', showBack: true),
@@ -198,12 +244,66 @@ class _FaceDetailLayout extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Date label
-                Text(_formatDate(item.createdAt), style: AppTypography.caption),
+                // Date label (locale-aware with time)
+                Text(
+                  DateFormatter.dateAndTime(item.createdAt),
+                  style: AppTypography.caption,
+                ),
                 const SizedBox(height: 10),
 
-                // Image container (placeholder for Before/After slider from M8)
-                Expanded(child: _ImageContainer(item: item)),
+                // Processed output image with expand button
+                // Tap image or expand button for full-screen preview.
+                GestureDetector(
+                  onTap: onExpand,
+                  child: AspectRatio(
+                    aspectRatio: 3 / 4,
+                    child: ClipRRect(
+                      borderRadius: AppRadii.md,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.file(
+                            File(displayPath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const ColoredBox(
+                              color: AppColors.surfaceContainer,
+                              child: SizedBox.expand(),
+                            ),
+                          ),
+                          // Expand button (bottom-right)
+                          Positioned(
+                            bottom: 12,
+                            right: 12,
+                            child: GestureDetector(
+                              onTap: onExpand,
+                              child: ClipOval(
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: 8,
+                                    sigmaY: 8,
+                                  ),
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0x80000000),
+                                    ),
+                                    child: const Icon(
+                                      Icons.fullscreen_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
                 // Action bar
                 _buildActionBar(),
@@ -219,55 +319,34 @@ class _FaceDetailLayout extends StatelessWidget {
     return AppActionBar(
       items: [
         ActionBarItem(
-          icon: const Icon(Icons.share_outlined, color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.share_outlined,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           label: 'Share',
           onTap: onShare,
         ),
         ActionBarItem(
-          icon: const Icon(Icons.download_outlined, color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.download_outlined,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           label: 'Save',
           onTap: onSave,
         ),
         ActionBarItem(
-          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 20),
+          icon: const Icon(
+            Icons.delete_outline_rounded,
+            color: AppColors.error,
+            size: 20,
+          ),
           label: 'Delete',
           isDestructive: true,
           onTap: onDelete,
         ),
       ],
-    );
-  }
-}
-
-/// Image display container with rounded corners.
-///
-/// Shows the output image if available, otherwise falls back to the input
-/// image. In M8 this will be replaced by the Before/After comparison slider.
-class _ImageContainer extends StatelessWidget {
-  const _ImageContainer({required this.item});
-
-  final HistoryItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final imagePath = item.outputImagePath ?? item.inputImagePath;
-    final file = File(imagePath);
-
-    return ClipRRect(
-      borderRadius: AppRadii.md,
-      child: Container(
-        width: double.infinity,
-        color: AppColors.surfaceContainer,
-        child: file.existsSync()
-            ? Image.file(file, fit: BoxFit.cover)
-            : const Center(
-                child: Icon(
-                  Icons.image_outlined,
-                  color: AppColors.textSecondary,
-                  size: 48,
-                ),
-              ),
-      ),
     );
   }
 }
@@ -279,24 +358,27 @@ class _ImageContainer extends StatelessWidget {
 /// Layout for document-type history items.
 ///
 /// Matches Figma "Document Result (from history)": top bar, centered content
-/// with PDF badge, document title, metadata, action bar, "Open PDF" button.
+/// with document thumbnail, title, metadata, action bar (Share, Save, View,
+/// Delete).
 class _DocumentDetailLayout extends StatelessWidget {
   const _DocumentDetailLayout({
     required this.item,
     required this.onShare,
     required this.onSave,
     required this.onDelete,
-    required this.onOpenPdf,
+    required this.onView,
   });
 
   final HistoryItem item;
   final VoidCallback onShare;
   final VoidCallback onSave;
   final VoidCallback onDelete;
-  final VoidCallback onOpenPdf;
+  final VoidCallback onView;
 
   @override
   Widget build(BuildContext context) {
+    final displayPath = item.outputImagePath ?? item.inputImagePath;
+
     return Column(
       children: [
         const AppTopBar(title: 'PDF Created', showBack: true),
@@ -304,38 +386,41 @@ class _DocumentDetailLayout extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top flex spacer
-                const Spacer(),
-
-                // PDF badge
-                const AppPdfBadge(),
-                const SizedBox(height: 20),
-
-                // Document title
+                // Date label
                 Text(
-                  item.title,
-                  style: AppTypography.pageTitle,
-                  textAlign: TextAlign.center,
+                  DateFormatter.dateAndTime(item.createdAt),
+                  style: AppTypography.caption,
+                ),
+                const SizedBox(height: 10),
+
+                // Document preview (full-width, 3:4 aspect ratio)
+                // Tap opens full-screen preview.
+                GestureDetector(
+                  onTap: onView,
+                  child: _DocumentThumbnail(outputPath: displayPath),
+                ),
+
+                // Document title + metadata (centered)
+                const SizedBox(height: 16),
+                Center(
+                  child: Text(
+                    item.title,
+                    style: AppTypography.pageTitle,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 const SizedBox(height: 6),
-
-                // Metadata line: "1 page - 245 KB - Jan 14, 2026"
-                Text(_buildMetadata(item), style: AppTypography.caption),
-                const SizedBox(height: 28),
+                Center(
+                  child: Text(
+                    _buildMetadata(item),
+                    style: AppTypography.caption,
+                  ),
+                ),
 
                 // Action bar
                 _buildActionBar(),
-
-                // Bottom flex spacer
-                const Spacer(),
-
-                // "Open PDF" primary button
-                AppPrimaryButton(
-                  label: 'Open PDF',
-                  onPressed: item.pdfPath != null ? onOpenPdf : null,
-                ),
-                const SizedBox(height: 32),
               ],
             ),
           ),
@@ -348,17 +433,38 @@ class _DocumentDetailLayout extends StatelessWidget {
     return AppActionBar(
       items: [
         ActionBarItem(
-          icon: const Icon(Icons.share_outlined, color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.open_in_full_rounded,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
+          label: 'View',
+          onTap: onView,
+        ),
+        ActionBarItem(
+          icon: const Icon(
+            Icons.share_outlined,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           label: 'Share',
           onTap: onShare,
         ),
         ActionBarItem(
-          icon: const Icon(Icons.download_outlined, color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.download_outlined,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           label: 'Save',
           onTap: onSave,
         ),
         ActionBarItem(
-          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 20),
+          icon: const Icon(
+            Icons.delete_outline_rounded,
+            color: AppColors.error,
+            size: 20,
+          ),
           label: 'Delete',
           isDestructive: true,
           onTap: onDelete,
@@ -367,7 +473,7 @@ class _DocumentDetailLayout extends StatelessWidget {
     );
   }
 
-  /// Builds the metadata string, e.g. "1 page - 245 KB - Jan 14, 2026".
+  /// Builds the metadata string, e.g. "1 page - 245 KB".
   static String _buildMetadata(HistoryItem item) {
     final parts = <String>[];
 
@@ -381,22 +487,61 @@ class _DocumentDetailLayout extends StatelessWidget {
       parts.add('$kb KB');
     }
 
-    // Date
-    parts.add(_formatDate(item.createdAt));
-
     return parts.join(' \u00B7 ');
   }
 }
 
-// =============================================================================
-// Shared helpers
-// =============================================================================
+/// Full-width preview of the processed document image.
+///
+/// Displays the output image in a 3:4 aspect ratio container with rounded
+/// corners, matching the size of the face result's [BeforeAfterSlider].
+/// Falls back to [AppPdfBadge] if the image file does not exist.
+class _DocumentThumbnail extends StatelessWidget {
+  const _DocumentThumbnail({required this.outputPath});
 
-/// Formats a [DateTime] as "Jan 14, 2026" matching the Figma design.
-String _formatDate(DateTime date) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  final String outputPath;
+
+  @override
+  Widget build(BuildContext context) {
+    final file = File(outputPath);
+
+    if (!file.existsSync()) {
+      return const AppPdfBadge();
+    }
+
+    return AspectRatio(
+      aspectRatio: 3 / 4,
+      child: ClipRRect(
+        borderRadius: AppRadii.md,
+        child: Container(
+          color: AppColors.surfaceContainer,
+          child: Image.file(
+            file,
+            fit: BoxFit.contain,
+            width: double.infinity,
+            height: double.infinity,
+            errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Semi-transparent overlay with a centered spinner, shown while the system
+/// share sheet is being prepared.
+class _SharingOverlay extends StatelessWidget {
+  const _SharingOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Color(0x80000000),
+      child: SizedBox.expand(
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      ),
+    );
+  }
 }

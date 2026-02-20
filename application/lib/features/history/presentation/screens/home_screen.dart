@@ -47,7 +47,7 @@ class HomeScreen extends GetView<HomeController> {
                     return _HistoryList(
                       items: controller.items,
                       onItemTap: _onItemTap,
-                      onItemDismissed: (item) =>
+                      onConfirmDismiss: (item) =>
                           _showDeleteConfirmation(context, item),
                     );
                   }),
@@ -59,9 +59,7 @@ class HomeScreen extends GetView<HomeController> {
             Positioned(
               right: AppSpacing.lg,
               bottom: AppSpacing.lg,
-              child: AppFab(
-                onPressed: () => _showCaptureModal(context),
-              ),
+              child: AppFab(onPressed: () => _showCaptureModal(context)),
             ),
           ],
         ),
@@ -101,8 +99,11 @@ class HomeScreen extends GetView<HomeController> {
   // Delete confirmation
   // ---------------------------------------------------------------------------
 
-  void _showDeleteConfirmation(BuildContext context, HistoryItem item) {
-    showAppBottomSheet(
+  Future<bool> _showDeleteConfirmation(
+    BuildContext context,
+    HistoryItem item,
+  ) async {
+    final confirmed = await showAppBottomSheet<bool>(
       context,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -119,22 +120,26 @@ class HomeScreen extends GetView<HomeController> {
           AppSecondaryButton(
             label: 'Delete Permanently',
             isDanger: true,
-            onPressed: () async {
-              Navigator.of(context).pop();
-              await controller.deleteItem(item.id);
-              if (context.mounted) {
-                showAppSnackbar(context, 'Item deleted');
-              }
-            },
+            onPressed: () => Navigator.of(context).pop(true),
           ),
           const SizedBox(height: 10),
           AppSecondaryButton(
             label: 'Cancel',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).pop(false),
           ),
         ],
       ),
     );
+
+    if (confirmed == true) {
+      await controller.deleteItem(item.id);
+      if (context.mounted) {
+        showAppSnackbar(context, 'Item deleted');
+      }
+      return true;
+    }
+
+    return false;
   }
 }
 
@@ -167,10 +172,7 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'No images yet',
-              style: AppTypography.sheetTitle,
-            ),
+            const Text('No images yet', style: AppTypography.sheetTitle),
             const SizedBox(height: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 240),
@@ -200,12 +202,12 @@ class _HistoryList extends StatelessWidget {
   const _HistoryList({
     required this.items,
     required this.onItemTap,
-    required this.onItemDismissed,
+    required this.onConfirmDismiss,
   });
 
   final List<HistoryItem> items;
   final void Function(HistoryItem item) onItemTap;
-  final void Function(HistoryItem item) onItemDismissed;
+  final Future<bool> Function(HistoryItem item) onConfirmDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +229,7 @@ class _HistoryList extends StatelessWidget {
           date: _formatDate(item.createdAt),
           thumbnailPath: item.thumbnailPath,
           onTap: () => onItemTap(item),
-          onDismissed: () => onItemDismissed(item),
+          confirmDismiss: () => onConfirmDismiss(item),
         );
       },
     );
@@ -236,8 +238,18 @@ class _HistoryList extends StatelessWidget {
   /// Formats a [DateTime] as "Jan 14, 2026" matching the Figma design.
   static String _formatDate(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }

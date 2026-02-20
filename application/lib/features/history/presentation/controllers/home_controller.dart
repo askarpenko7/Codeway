@@ -15,8 +15,8 @@ class HomeController extends GetxController {
   HomeController({
     required HistoryRepository repository,
     required FileStorageService fileStorageService,
-  })  : _repository = repository,
-        _fileStorageService = fileStorageService;
+  }) : _repository = repository,
+       _fileStorageService = fileStorageService;
 
   final HistoryRepository _repository;
   final FileStorageService _fileStorageService;

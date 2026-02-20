@@ -13,10 +13,7 @@ class DetectedFace {
   /// between 0.0 and 1.0 indicating how confident the detector is
   /// that the region contains a face. If the underlying detector does
   /// not provide a confidence score, this defaults to 1.0.
-  const DetectedFace({
-    required this.boundingBox,
-    this.confidence = 1.0,
-  });
+  const DetectedFace({required this.boundingBox, this.confidence = 1.0});
 
   /// The axis-aligned bounding rectangle of the detected face.
   ///

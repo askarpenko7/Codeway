@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'package:application/core/utils/file_paths.dart';
 import 'package:application/features/history/data/models/history_item_model.dart';
 
 import 'app/app.dart';
@@ -14,6 +15,12 @@ const String kHistoryBoxName = 'history';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // ── File paths initialisation ────────────────────────────────────────────
+  // Must be called before Hive or any service that reads stored file paths,
+  // because it caches the current app documents directory which may change
+  // between iOS launches (sandbox UUID rotation).
+  await FilePaths.init();
 
   // ── Hive initialisation ──────────────────────────────────────────────────
   await Hive.initFlutter();

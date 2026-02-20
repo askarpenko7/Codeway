@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:get/get.dart';
 import 'package:gal/gal.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:application/app/routes.dart';
 import 'package:application/core/services/file_storage_service.dart';
+import 'package:application/core/utils/share_helper.dart';
 import 'package:application/features/history/domain/entities/history_item.dart';
 import 'package:application/features/history/domain/enums/processing_type.dart';
 import 'package:application/features/history/domain/repositories/history_repository.dart';
@@ -22,8 +22,8 @@ class FaceResultController extends GetxController {
   FaceResultController({
     required HistoryRepository repository,
     required FileStorageService fileStorageService,
-  })  : _repository = repository,
-        _fileStorageService = fileStorageService;
+  }) : _repository = repository,
+       _fileStorageService = fileStorageService;
 
   final HistoryRepository _repository;
   final FileStorageService _fileStorageService;
@@ -43,6 +43,12 @@ class FaceResultController extends GetxController {
   /// result); `true` when opened from history. Controls visibility of the
   /// "Done" button.
   final RxBool isSaved = false.obs;
+
+  /// Whether the share sheet is currently being prepared / shown.
+  ///
+  /// Used by the UI to display a loading indicator while the system share
+  /// sheet is loading (noticeable delay on first invocation).
+  final RxBool isSharing = false.obs;
 
   /// The history item ID, set after saving to history or when loaded from
   /// an existing history item.
@@ -126,14 +132,25 @@ class FaceResultController extends GetxController {
   }
 
   /// Shares the processed output image using the system share sheet.
+  ///
+  /// Sets [isSharing] to `true` while the share sheet is being prepared
+  /// so the UI can display a loading indicator. A single-frame delay after
+  /// setting the flag ensures the overlay renders before the blocking
+  /// [Share.shareXFiles] call suspends the isolate.
   Future<void> shareItem() async {
     final current = result.value;
-    if (current == null) return;
+    if (current == null || isSharing.value) return;
 
-    final filePath = current.outputPath;
-    if (!await File(filePath).exists()) return;
+    isSharing.value = true;
 
-    await Share.shareXFiles([XFile(filePath)]);
+    // Yield one frame so the Obx overlay can render before the blocking call.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    try {
+      await ShareHelper.shareFile(current.outputPath);
+    } finally {
+      isSharing.value = false;
+    }
   }
 
   /// Saves the processed output image to the device photo gallery.

@@ -22,9 +22,9 @@ class ProcessingController extends GetxController {
     required ContentDetector contentDetector,
     required FaceProcessingService faceProcessingService,
     required DocumentProcessingService documentProcessingService,
-  })  : _contentDetector = contentDetector,
-        _faceProcessingService = faceProcessingService,
-        _documentProcessingService = documentProcessingService;
+  }) : _contentDetector = contentDetector,
+       _faceProcessingService = faceProcessingService,
+       _documentProcessingService = documentProcessingService;
 
   final ContentDetector _contentDetector;
   final FaceProcessingService _faceProcessingService;
@@ -77,10 +77,7 @@ class ProcessingController extends GetxController {
     super.onInit();
     imagePath = Get.arguments as String? ?? '';
     if (imagePath.isEmpty) {
-      _setError(
-        type: 'generic',
-        message: 'No image path provided.',
-      );
+      _setError(type: 'generic', message: 'No image path provided.');
       return;
     }
     start();
@@ -179,10 +176,7 @@ class ProcessingController extends GetxController {
       }
     } catch (e) {
       if (!isCancelled.value) {
-        _setError(
-          type: 'generic',
-          message: e.toString(),
-        );
+        _setError(type: 'generic', message: e.toString());
       }
     }
   }

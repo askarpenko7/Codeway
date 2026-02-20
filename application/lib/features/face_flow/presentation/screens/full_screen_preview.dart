@@ -29,59 +29,67 @@ class FullScreenPreviewScreen extends GetView<PreviewController> {
     return Scaffold(
       backgroundColor: _backgroundColor,
       body: Obx(() {
-        final isZooming = controller.isZooming.value;
+        // Show error state when the image file is missing.
+        if (controller.hasError.value) {
+          return _ErrorState(onGoBack: () => Get.back());
+        }
 
         return Stack(
           fit: StackFit.expand,
           children: [
             // Image with pinch-to-zoom
-            _ZoomableImage(
-              controller: controller,
-            ),
+            _ZoomableImage(controller: controller),
 
-            // Top overlay (back, share, save)
+            // Top overlay (back, share, save) -- opacity driven by zoom state
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              child: AnimatedOpacity(
-                opacity: isZooming ? 0.3 : 1.0,
-                duration: const Duration(milliseconds: 200),
-                child: _TopOverlay(
-                  onBack: () => Get.back(),
-                  onShare: controller.shareImage,
-                  onSave: () => _handleSave(context),
-                ),
-              ),
-            ),
-
-            // Bottom overlay (B&W toggle)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: AnimatedOpacity(
-                opacity: isZooming ? 0.3 : 1.0,
-                duration: const Duration(milliseconds: 200),
-                child: _BottomOverlay(
-                  isBwEnabled: controller.isBwEnabled.value,
-                  onToggle: controller.toggleBw,
-                ),
-              ),
-            ),
-
-            // Zoom indicator pill
-            if (isZooming)
-              Positioned(
-                bottom: 120,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: _ZoomIndicatorPill(
-                    scale: controller.zoomScale.value,
+              child: Obx(
+                () => AnimatedOpacity(
+                  opacity: controller.isZooming.value ? 0.3 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: _TopOverlay(
+                    onBack: () => Get.back(),
+                    onShare: controller.shareImage,
+                    onSave: () => _handleSave(context),
                   ),
                 ),
               ),
+            ),
+
+            // Bottom overlay (B&W toggle) -- hidden when viewing from history
+            if (!controller.hideToggle)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Obx(
+                  () => AnimatedOpacity(
+                    opacity: controller.isZooming.value ? 0.3 : 1.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: _BottomOverlay(
+                      isBwEnabled: controller.isBwEnabled.value,
+                      onToggle: controller.toggleBw,
+                    ),
+                  ),
+                ),
+              ),
+
+            // Zoom indicator pill
+            Positioned(
+              bottom: 120,
+              left: 0,
+              right: 0,
+              child: Obx(() {
+                if (!controller.isZooming.value) {
+                  return const SizedBox.shrink();
+                }
+                return Center(
+                  child: _ZoomIndicatorPill(scale: controller.zoomScale.value),
+                );
+              }),
+            ),
           ],
         );
       }),
@@ -102,6 +110,49 @@ class FullScreenPreviewScreen extends GetView<PreviewController> {
 // =============================================================================
 // Private sub-widgets
 // =============================================================================
+
+/// Error state shown when the image file does not exist.
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.onGoBack});
+
+  final VoidCallback onGoBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppStateIcon.error(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: AppColors.error,
+                  size: 36,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Image not found', style: AppTypography.sheetTitle),
+              const SizedBox(height: 6),
+              const Text(
+                'The image file may have been deleted.',
+                style: AppTypography.sheetBody,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: AppPrimaryButton(label: 'Go Back', onPressed: onGoBack),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Displays the image inside an [InteractiveViewer] for pinch-to-zoom.
 ///
@@ -145,32 +196,39 @@ class _ZoomableImageState extends State<_ZoomableImage> {
       transformationController: _transformController,
       minScale: 1.0,
       maxScale: 5.0,
-      child: Obx(() {
-        final path = widget.controller.currentImagePath;
-        if (path.isEmpty) {
-          return const Center(
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-          );
-        }
+      // When hideToggle is true, the image path is static (no B&W toggle),
+      // so we must not wrap in Obx (no reactive variable would be read,
+      // which triggers a GetX "improper use" warning). When hideToggle is
+      // false, we need Obx to react to isBwEnabled changes.
+      child: widget.controller.hideToggle
+          ? _buildImage(widget.controller.currentImagePath)
+          : Obx(() => _buildImage(widget.controller.currentImagePath)),
+    );
+  }
 
-        return Center(
-          child: Image.file(
-            File(path),
-            fit: BoxFit.contain,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (_, _, _) => const Icon(
-              Icons.broken_image_outlined,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-          ),
-        );
-      }),
+  Widget _buildImage(String path) {
+    if (path.isEmpty) {
+      return const Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: AppColors.textSecondary,
+          size: 48,
+        ),
+      );
+    }
+
+    return Center(
+      child: Image.file(
+        File(path),
+        fit: BoxFit.contain,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, _, _) => const Icon(
+          Icons.broken_image_outlined,
+          color: AppColors.textSecondary,
+          size: 48,
+        ),
+      ),
     );
   }
 }
@@ -201,9 +259,7 @@ class _TopOverlay extends StatelessWidget {
         right: AppSpacing.mlg,
         bottom: AppSpacing.lg,
       ),
-      decoration: const BoxDecoration(
-        gradient: AppGradients.previewTopOverlay,
-      ),
+      decoration: const BoxDecoration(gradient: AppGradients.previewTopOverlay),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -250,10 +306,7 @@ class _TopOverlay extends StatelessWidget {
 /// Matches the v6 Figma preview-bottom-bar: gradient from near-black to
 /// transparent, centered toggle row with label and custom switch.
 class _BottomOverlay extends StatelessWidget {
-  const _BottomOverlay({
-    required this.isBwEnabled,
-    required this.onToggle,
-  });
+  const _BottomOverlay({required this.isBwEnabled, required this.onToggle});
 
   final bool isBwEnabled;
   final VoidCallback onToggle;
@@ -288,10 +341,7 @@ class _BottomOverlay extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.smd),
-              _BwToggle(
-                isEnabled: isBwEnabled,
-                onToggle: onToggle,
-              ),
+              _BwToggle(isEnabled: isBwEnabled, onToggle: onToggle),
             ],
           ),
         ],
@@ -312,10 +362,7 @@ class _BottomOverlay extends StatelessWidget {
 ///
 /// Uses [AnimatedContainer] for smooth slide and color transitions.
 class _BwToggle extends StatelessWidget {
-  const _BwToggle({
-    required this.isEnabled,
-    required this.onToggle,
-  });
+  const _BwToggle({required this.isEnabled, required this.onToggle});
 
   final bool isEnabled;
   final VoidCallback onToggle;
@@ -375,10 +422,7 @@ class _BwToggle extends StatelessWidget {
 ///
 /// 40x40px circle, `rgba(255,255,255,0.06)` background.
 class _IconButton extends StatelessWidget {
-  const _IconButton({
-    required this.onTap,
-    required this.child,
-  });
+  const _IconButton({required this.onTap, required this.child});
 
   final VoidCallback onTap;
   final Widget child;

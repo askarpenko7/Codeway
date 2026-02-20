@@ -11,10 +11,8 @@ class AppProgressBar extends StatelessWidget {
   /// Creates a progress bar.
   ///
   /// [progress] must be between 0.0 and 1.0 inclusive.
-  const AppProgressBar({
-    required this.progress,
-    super.key,
-  }) : assert(progress >= 0.0 && progress <= 1.0);
+  const AppProgressBar({required this.progress, super.key})
+    : assert(progress >= 0.0 && progress <= 1.0);
 
   /// Current progress value (0.0 = empty, 1.0 = full).
   final double progress;

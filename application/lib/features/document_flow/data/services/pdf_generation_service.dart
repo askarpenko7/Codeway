@@ -15,9 +15,8 @@ class PdfGenerationService {
   /// Creates a [PdfGenerationService].
   ///
   /// Requires a [FileStorageService] for writing the generated PDF to disk.
-  PdfGenerationService({
-    required FileStorageService fileStorageService,
-  }) : _fileStorageService = fileStorageService;
+  PdfGenerationService({required FileStorageService fileStorageService})
+    : _fileStorageService = fileStorageService;
 
   final FileStorageService _fileStorageService;
 
@@ -35,10 +34,7 @@ class PdfGenerationService {
     Uint8List processedImageBytes,
     String title,
   ) async {
-    final pdf = pw.Document(
-      title: title,
-      creator: 'ImageFlow',
-    );
+    final pdf = pw.Document(title: title, creator: 'ImageFlow');
 
     final image = pw.MemoryImage(processedImageBytes);
 
@@ -47,9 +43,7 @@ class PdfGenerationService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(24),
         build: (pw.Context context) {
-          return pw.Center(
-            child: pw.Image(image, fit: pw.BoxFit.contain),
-          );
+          return pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain));
         },
       ),
     );
@@ -57,9 +51,6 @@ class PdfGenerationService {
     final pdfBytes = await pdf.save();
     final fileName = '${_uuid.v4()}.pdf';
 
-    return _fileStorageService.savePdf(
-      Uint8List.fromList(pdfBytes),
-      fileName,
-    );
+    return _fileStorageService.savePdf(Uint8List.fromList(pdfBytes), fileName);
   }
 }

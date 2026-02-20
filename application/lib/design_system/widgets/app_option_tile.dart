@@ -43,11 +43,7 @@ class AppOptionTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: Center(child: icon),
-            ),
+            SizedBox(width: 36, height: 36, child: Center(child: icon)),
             const SizedBox(width: AppSpacing.md),
             Text(label, style: AppTypography.optionLabel),
           ],

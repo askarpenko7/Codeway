@@ -196,8 +196,9 @@ class _BottomOverlay extends StatelessWidget {
         top: 20,
         bottom: bottomPadding + 20,
       ),
-      decoration:
-          const BoxDecoration(gradient: AppGradients.cameraBottomOverlay),
+      decoration: const BoxDecoration(
+        gradient: AppGradients.cameraBottomOverlay,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,

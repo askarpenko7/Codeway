@@ -21,7 +21,8 @@
       "Bash(dart format:*)",
       "mcp__dart__read_package_uris",
       "mcp__dart__resolve_workspace_symbol",
-      "WebSearch"
+      "WebSearch",
+      "mcp__dart__run_tests"
     ]
   }
 }

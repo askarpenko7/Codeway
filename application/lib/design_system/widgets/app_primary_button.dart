@@ -13,11 +13,7 @@ class AppPrimaryButton extends StatelessWidget {
   /// [label] is the button text.
   /// [onPressed] is called when the button is tapped. When null the button
   /// appears visually disabled (reduced opacity).
-  const AppPrimaryButton({
-    required this.label,
-    this.onPressed,
-    super.key,
-  });
+  const AppPrimaryButton({required this.label, this.onPressed, super.key});
 
   /// Button text.
   final String label;
@@ -42,10 +38,7 @@ class AppPrimaryButton extends StatelessWidget {
             borderRadius: AppRadii.full,
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.buttonLabel,
-          ),
+          child: Text(label, style: AppTypography.buttonLabel),
         ),
       ),
     );

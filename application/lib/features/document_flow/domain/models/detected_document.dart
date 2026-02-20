@@ -73,10 +73,10 @@ class DetectedDocument {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(corners),
-        recognizedText,
-        Object.hashAll(textBlocks),
-      );
+    Object.hashAll(corners),
+    recognizedText,
+    Object.hashAll(textBlocks),
+  );
 
   @override
   String toString() =>

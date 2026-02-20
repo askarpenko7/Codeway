@@ -38,15 +38,15 @@ enum ProcessingStep {
   ///
   /// Intended for display in the processing screen's step indicator.
   String get label => switch (this) {
-        ProcessingStep.detecting => 'Detecting content...',
-        ProcessingStep.analyzing => 'Analyzing image...',
-        ProcessingStep.cropping => 'Cropping face region...',
-        ProcessingStep.filtering => 'Applying filters...',
-        ProcessingStep.compositing => 'Compositing result...',
-        ProcessingStep.edgeDetecting => 'Detecting edges...',
-        ProcessingStep.transforming => 'Correcting perspective...',
-        ProcessingStep.enhancing => 'Enhancing image...',
-        ProcessingStep.generatingPdf => 'Generating PDF...',
-        ProcessingStep.saving => 'Saving result...',
-      };
+    ProcessingStep.detecting => 'Detecting content...',
+    ProcessingStep.analyzing => 'Analyzing image...',
+    ProcessingStep.cropping => 'Cropping face region...',
+    ProcessingStep.filtering => 'Applying filters...',
+    ProcessingStep.compositing => 'Compositing result...',
+    ProcessingStep.edgeDetecting => 'Detecting edges...',
+    ProcessingStep.transforming => 'Correcting perspective...',
+    ProcessingStep.enhancing => 'Enhancing image...',
+    ProcessingStep.generatingPdf => 'Generating PDF...',
+    ProcessingStep.saving => 'Saving result...',
+  };
 }

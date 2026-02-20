@@ -7,11 +7,7 @@ import '../tokens/typography.dart';
 /// 44px height, no background, 15px/600 textSecondary colour.
 class AppTextButton extends StatelessWidget {
   /// Creates a text button.
-  const AppTextButton({
-    required this.label,
-    this.onPressed,
-    super.key,
-  });
+  const AppTextButton({required this.label, this.onPressed, super.key});
 
   /// Button text.
   final String label;
@@ -26,12 +22,7 @@ class AppTextButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         height: 44,
-        child: Center(
-          child: Text(
-            label,
-            style: AppTypography.textButton,
-          ),
-        ),
+        child: Center(child: Text(label, style: AppTypography.textButton)),
       ),
     );
   }

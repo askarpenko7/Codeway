@@ -22,9 +22,7 @@ class ProcessingBinding extends Bindings {
   @override
   void dependencies() {
     // -- Face pipeline --------------------------------------------------------
-    Get.lazyPut<DetectFacesUseCase>(
-      () => DetectFacesUseCase(),
-    );
+    Get.lazyPut<DetectFacesUseCase>(() => DetectFacesUseCase());
 
     Get.lazyPut<FaceProcessingService>(
       () => FaceProcessingService(
@@ -34,21 +32,15 @@ class ProcessingBinding extends Bindings {
     );
 
     // -- Document pipeline ----------------------------------------------------
-    Get.lazyPut<RecognizeTextUseCase>(
-      () => RecognizeTextUseCase(),
-    );
+    Get.lazyPut<RecognizeTextUseCase>(() => RecognizeTextUseCase());
 
-    Get.lazyPut<EdgeDetectionService>(
-      () => EdgeDetectionService(),
-    );
+    Get.lazyPut<EdgeDetectionService>(() => EdgeDetectionService());
 
     Get.lazyPut<PerspectiveTransformService>(
       () => PerspectiveTransformService(),
     );
 
-    Get.lazyPut<ContrastEnhancementService>(
-      () => ContrastEnhancementService(),
-    );
+    Get.lazyPut<ContrastEnhancementService>(() => ContrastEnhancementService());
 
     Get.lazyPut<PdfGenerationService>(
       () => PdfGenerationService(

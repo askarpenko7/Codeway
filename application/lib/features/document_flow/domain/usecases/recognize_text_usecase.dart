@@ -21,7 +21,7 @@ class RecognizeTextUseCase {
   /// Optionally accepts a pre-configured [TextRecognizer] instance for
   /// testing. If omitted, a default Latin-script recognizer is created.
   RecognizeTextUseCase({TextRecognizer? textRecognizer})
-      : _textRecognizer = textRecognizer ?? TextRecognizer();
+    : _textRecognizer = textRecognizer ?? TextRecognizer();
 
   final TextRecognizer _textRecognizer;
 

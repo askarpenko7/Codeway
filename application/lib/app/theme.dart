@@ -17,27 +17,28 @@ abstract class AppTheme {
   /// - Material 3 enabled
   /// - Typography derived from [AppTypography] tokens
   static ThemeData get dark {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.dark,
-    ).copyWith(
-      // Override seed-generated values with exact Figma tokens.
-      primary: AppColors.primary,
-      onPrimary: AppColors.textPrimary,
-      secondary: AppColors.primaryLight,
-      surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-      error: AppColors.error,
-      onError: AppColors.textPrimary,
-      outline: AppColors.divider,
-      outlineVariant: AppColors.divider,
-      surfaceContainerHighest: AppColors.surfaceContainerHigh,
-      surfaceContainerHigh: AppColors.surfaceContainerHigh,
-      surfaceContainer: AppColors.surfaceContainer,
-      surfaceContainerLow: AppColors.surface,
-      surfaceDim: AppColors.surfaceDim,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          // Override seed-generated values with exact Figma tokens.
+          primary: AppColors.primary,
+          onPrimary: AppColors.textPrimary,
+          secondary: AppColors.primaryLight,
+          surface: AppColors.surface,
+          onSurface: AppColors.textPrimary,
+          onSurfaceVariant: AppColors.textSecondary,
+          error: AppColors.error,
+          onError: AppColors.textPrimary,
+          outline: AppColors.divider,
+          outlineVariant: AppColors.divider,
+          surfaceContainerHighest: AppColors.surfaceContainerHigh,
+          surfaceContainerHigh: AppColors.surfaceContainerHigh,
+          surfaceContainer: AppColors.surfaceContainer,
+          surfaceContainerLow: AppColors.surface,
+          surfaceDim: AppColors.surfaceDim,
+        );
 
     final textTheme = _buildTextTheme();
 
@@ -63,9 +64,7 @@ abstract class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
 
       // ── Dividers ──────────────────────────────────────────────────────
@@ -87,16 +86,11 @@ abstract class AppTheme {
         backgroundColor: AppColors.surfaceContainerHigh,
         contentTextStyle: AppTypography.snackbar,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
       // ── Icon ──────────────────────────────────────────────────────────
-      iconTheme: const IconThemeData(
-        color: AppColors.textPrimary,
-        size: 24,
-      ),
+      iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 24),
 
       // ── Splash / ink ──────────────────────────────────────────────────
       splashColor: AppColors.primary.withValues(alpha: 0.12),

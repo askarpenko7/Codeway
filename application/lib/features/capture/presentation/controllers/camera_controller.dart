@@ -14,7 +14,7 @@ import 'package:application/core/services/permission_service.dart';
 /// front/back camera switching, picture capture, and permission state.
 class AppCameraController extends GetxController {
   AppCameraController({required PermissionService permissionService})
-      : _permissionService = permissionService;
+    : _permissionService = permissionService;
 
   final PermissionService _permissionService;
 
@@ -91,9 +91,8 @@ class AppCameraController extends GetxController {
           ? CameraLensDirection.front
           : CameraLensDirection.back;
 
-      final camera = _cameras.firstWhereOrNull(
-            (c) => c.lensDirection == direction,
-          ) ??
+      final camera =
+          _cameras.firstWhereOrNull((c) => c.lensDirection == direction) ??
           _cameras.first;
 
       _cameraController = CameraController(
@@ -129,8 +128,9 @@ class AppCameraController extends GetxController {
 
     final newFlash = !isFlashOn.value;
     try {
-      await _cameraController!
-          .setFlashMode(newFlash ? FlashMode.torch : FlashMode.off);
+      await _cameraController!.setFlashMode(
+        newFlash ? FlashMode.torch : FlashMode.off,
+      );
       isFlashOn.value = newFlash;
     } catch (_) {
       // Silently ignore -- some devices/cameras do not support flash.
@@ -162,8 +162,9 @@ class AppCameraController extends GetxController {
     isCapturing.value = true;
     try {
       // Ensure flash mode is set before capture (torch vs auto/off).
-      await _cameraController!
-          .setFlashMode(isFlashOn.value ? FlashMode.torch : FlashMode.off);
+      await _cameraController!.setFlashMode(
+        isFlashOn.value ? FlashMode.torch : FlashMode.off,
+      );
 
       final xFile = await _cameraController!.takePicture();
       return xFile.path;

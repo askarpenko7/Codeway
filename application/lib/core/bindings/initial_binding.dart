@@ -21,14 +21,8 @@ class InitialBinding extends Bindings {
       fenix: true,
     );
 
-    Get.lazyPut<FileStorageService>(
-      () => FileStorageService(),
-      fenix: true,
-    );
+    Get.lazyPut<FileStorageService>(() => FileStorageService(), fenix: true);
 
-    Get.lazyPut<PermissionService>(
-      () => PermissionService(),
-      fenix: true,
-    );
+    Get.lazyPut<PermissionService>(() => PermissionService(), fenix: true);
   }
 }

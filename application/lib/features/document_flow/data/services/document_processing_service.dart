@@ -58,12 +58,12 @@ class DocumentProcessingService {
     required ContrastEnhancementService contrastEnhancementService,
     required PdfGenerationService pdfGenerationService,
     required FileStorageService fileStorageService,
-  })  : _recognizeTextUseCase = recognizeTextUseCase,
-        _edgeDetectionService = edgeDetectionService,
-        _perspectiveTransformService = perspectiveTransformService,
-        _contrastEnhancementService = contrastEnhancementService,
-        _pdfGenerationService = pdfGenerationService,
-        _fileStorageService = fileStorageService;
+  }) : _recognizeTextUseCase = recognizeTextUseCase,
+       _edgeDetectionService = edgeDetectionService,
+       _perspectiveTransformService = perspectiveTransformService,
+       _contrastEnhancementService = contrastEnhancementService,
+       _pdfGenerationService = pdfGenerationService,
+       _fileStorageService = fileStorageService;
 
   final RecognizeTextUseCase _recognizeTextUseCase;
   final EdgeDetectionService _edgeDetectionService;
@@ -161,6 +161,15 @@ class DocumentProcessingService {
     // -- Step 7: Save all files (0.9 -> 1.0) ----------------------------------
     final fileId = _uuid.v4();
 
+    // Copy the orientation-normalized input image to persistent storage so
+    // it survives app restarts. We use normalizedPath (not the raw camera
+    // path) because the original may be in a temp directory that iOS purges
+    // between launches, and using the normalized version ensures the stored
+    // "before" image has correct pixel orientation without EXIF dependency.
+    final persistentInputPath = await _fileStorageService.saveOriginal(
+      normalizedPath,
+    );
+
     final outputPath = await _fileStorageService.saveProcessed(
       enhancedBytes,
       '$fileId.jpg',
@@ -174,7 +183,7 @@ class DocumentProcessingService {
 
     return ProcessingResult(
       type: ProcessingType.document,
-      inputPath: imagePath,
+      inputPath: persistentInputPath,
       outputPath: outputPath,
       thumbnailPath: thumbnailPath,
       pdfPath: pdfPath,

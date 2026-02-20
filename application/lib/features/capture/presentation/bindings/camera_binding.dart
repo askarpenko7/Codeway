@@ -12,9 +12,8 @@ class CameraBinding extends Bindings {
   @override
   void dependencies() {
     Get.lazyPut<AppCameraController>(
-      () => AppCameraController(
-        permissionService: Get.find<PermissionService>(),
-      ),
+      () =>
+          AppCameraController(permissionService: Get.find<PermissionService>()),
     );
   }
 }

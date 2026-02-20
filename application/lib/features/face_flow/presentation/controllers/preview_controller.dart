@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:get/get.dart';
 import 'package:gal/gal.dart';
-import 'package:share_plus/share_plus.dart';
+
+import 'package:application/core/utils/share_helper.dart';
 
 /// Controller for the Full-Screen Face Preview screen.
 ///
@@ -30,15 +31,23 @@ class PreviewController extends GetxController {
   /// Used to show/hide the zoom indicator pill and dim overlays.
   final RxBool isZooming = false.obs;
 
+  /// Whether the image files could not be found.
+  ///
+  /// When `true`, the screen shows an error state instead of the image.
+  final RxBool hasError = false.obs;
+
   // ---------------------------------------------------------------------------
   // Image paths (set once from route arguments)
   // ---------------------------------------------------------------------------
 
   /// Path to the original (color) image file.
-  late final String inputPath;
+  String inputPath = '';
 
   /// Path to the processed (B&W) image file.
-  late final String outputPath;
+  String outputPath = '';
+
+  /// Whether the B&W toggle should be hidden (e.g. when opening from history).
+  bool hideToggle = false;
 
   // ---------------------------------------------------------------------------
   // Lifecycle
@@ -54,6 +63,13 @@ class PreviewController extends GetxController {
     final args = Get.arguments as Map<String, dynamic>?;
     inputPath = args?['inputPath'] as String? ?? '';
     outputPath = args?['outputPath'] as String? ?? '';
+    hideToggle = args?['hideToggle'] as bool? ?? false;
+
+    // Verify the primary display file actually exists on disk.
+    final primaryPath = hideToggle ? outputPath : outputPath;
+    if (primaryPath.isEmpty || !File(primaryPath).existsSync()) {
+      hasError.value = true;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -66,14 +82,20 @@ class PreviewController extends GetxController {
   }
 
   /// Returns the path of the currently displayed image based on B&W toggle.
-  String get currentImagePath => isBwEnabled.value ? outputPath : inputPath;
+  ///
+  /// When [hideToggle] is true (history mode), always shows the processed
+  /// (output) image since there is no toggle to switch between them.
+  String get currentImagePath {
+    if (hideToggle) return outputPath;
+    return isBwEnabled.value ? outputPath : inputPath;
+  }
 
   /// Shares the currently displayed image using the system share sheet.
   Future<void> shareImage() async {
     final path = currentImagePath;
-    if (path.isEmpty || !await File(path).exists()) return;
+    if (path.isEmpty) return;
 
-    await Share.shareXFiles([XFile(path)]);
+    await ShareHelper.shareFile(path);
   }
 
   /// Saves the currently displayed image to the device photo gallery.

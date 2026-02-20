@@ -12,7 +12,7 @@ import '../tokens/typography.dart';
 /// Row with 48x48 rounded-xs thumbnail, title + date column, and trailing
 /// chevron. Surface background with rounded-md corners.
 ///
-/// Supports [onTap] for navigation and [onDismissed] for swipe-to-delete.
+/// Supports [onTap] for navigation and [confirmDismiss] for swipe-to-delete.
 class AppHistoryTile extends StatelessWidget {
   /// Creates a history tile.
   const AppHistoryTile({
@@ -20,7 +20,7 @@ class AppHistoryTile extends StatelessWidget {
     required this.date,
     this.thumbnailPath,
     this.onTap,
-    this.onDismissed,
+    this.confirmDismiss,
     super.key,
   });
 
@@ -36,9 +36,11 @@ class AppHistoryTile extends StatelessWidget {
   /// Called when the tile is tapped.
   final VoidCallback? onTap;
 
-  /// Called when the tile is swiped to dismiss (swipe-to-delete).
-  /// When `null`, swipe-to-delete is disabled.
-  final VoidCallback? onDismissed;
+  /// Called when the tile is swiped to confirm dismissal.
+  ///
+  /// Must return `true` to remove the item or `false` to cancel and slide
+  /// the tile back into place. When `null`, swipe-to-delete is disabled.
+  final Future<bool> Function()? confirmDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -58,11 +60,7 @@ class AppHistoryTile extends StatelessWidget {
             // Thumbnail
             ClipRRect(
               borderRadius: AppRadii.xs,
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: _buildThumbnail(),
-              ),
+              child: SizedBox(width: 48, height: 48, child: _buildThumbnail()),
             ),
             const SizedBox(width: AppSpacing.md),
             // Title + date
@@ -71,8 +69,12 @@ class AppHistoryTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: AppTypography.tileTitle, maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    title,
+                    style: AppTypography.tileTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 2),
                   Text(date, style: AppTypography.tileDate),
                 ],
@@ -89,12 +91,12 @@ class AppHistoryTile extends StatelessWidget {
       ),
     );
 
-    if (onDismissed == null) return tile;
+    if (confirmDismiss == null) return tile;
 
     return Dismissible(
       key: ValueKey('$title-$date'),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDismissed?.call(),
+      confirmDismiss: (_) => confirmDismiss!(),
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
@@ -102,8 +104,11 @@ class AppHistoryTile extends StatelessWidget {
           color: AppColors.error,
           borderRadius: AppRadii.md,
         ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white,
-            size: 24),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: Colors.white,
+          size: 24,
+        ),
       ),
       child: tile,
     );

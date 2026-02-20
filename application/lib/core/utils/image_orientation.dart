@@ -33,11 +33,13 @@ abstract final class ImageOrientation {
   ///
   /// If the image has no EXIF orientation (or orientation == 1, meaning
   /// already upright), the original [imagePath] is returned unchanged and
-  /// no temporary file is created.
+  /// no extra file is created.
   ///
-  /// The temporary file is placed in the system temp directory and should
-  /// be cleaned up by the caller when no longer needed. In practice, the
-  /// OS will eventually reclaim temp files.
+  /// The normalized file is written to the application's cache directory
+  /// (persistent across app restarts on iOS/Android, unlike the system
+  /// temp directory which iOS may purge between launches). A simple
+  /// filename-based cache avoids redundant decode+encode when the same
+  /// image is normalized multiple times within a pipeline run.
   ///
   /// Throws [ArgumentError] if the file does not exist.
   /// Throws [StateError] if the image cannot be decoded.
@@ -47,40 +49,39 @@ abstract final class ImageOrientation {
       throw ArgumentError('Image file does not exist: $imagePath');
     }
 
-    // Check if a normalized version already exists from a previous call
-    // in this pipeline run. This avoids redundant decode+encode cycles
-    // when multiple services normalize the same image (e.g. content
-    // detection followed by face/document processing).
-    final tempDir = await getTemporaryDirectory();
-    final baseName = p.basenameWithoutExtension(imagePath);
-    final tempFile = File(p.join(tempDir.path, '${baseName}_normalized.jpg'));
+    // Use the application support directory instead of temp so that
+    // normalized files survive iOS temp-directory purges between launches.
+    final cacheDir = await getApplicationCacheDirectory();
+    final normalizedDir = Directory(p.join(cacheDir.path, 'normalized'));
+    if (!await normalizedDir.exists()) {
+      await normalizedDir.create(recursive: true);
+    }
 
-    if (await tempFile.exists()) {
-      debugLog('[ImageOrientation] Cache hit: ${tempFile.path}');
-      return tempFile.path;
+    final baseName = p.basenameWithoutExtension(imagePath);
+    final cachedFile = File(
+      p.join(normalizedDir.path, '${baseName}_normalized.jpg'),
+    );
+
+    // Return the cached version if it already exists from an earlier
+    // pipeline step (content detection -> face/document processing).
+    if (await cachedFile.exists()) {
+      return cachedFile.path;
     }
 
     final originalBytes = await file.readAsBytes();
 
     // Run the heavy decode + bake + encode in an isolate.
-    final result = await Isolate.run(
-      () => _normalizeBytes(originalBytes),
-    );
+    final result = await Isolate.run(() => _normalizeBytes(originalBytes));
 
     // If null, no rotation was needed -- return original path.
     if (result == null) {
-      debugLog('[ImageOrientation] No rotation needed for: $imagePath');
       return imagePath;
     }
 
-    // Write normalized bytes to a temp file.
-    await tempFile.writeAsBytes(result);
+    // Write normalized bytes to the cache file.
+    await cachedFile.writeAsBytes(result);
 
-    debugLog(
-      '[ImageOrientation] Normalized image written to: ${tempFile.path} '
-      '(${result.length} bytes)',
-    );
-    return tempFile.path;
+    return cachedFile.path;
   }
 
   /// Decodes the image, applies EXIF orientation to the pixel data, and
@@ -107,8 +108,7 @@ abstract final class ImageOrientation {
     // decodeJpgExif parses only the EXIF APP1 marker -- fast and reliable.
     final rawExif = img.decodeJpgExif(bytes);
     final hasOrientation = rawExif?.imageIfd.hasOrientation ?? false;
-    final orientation =
-        hasOrientation ? rawExif!.imageIfd.orientation : 1;
+    final orientation = hasOrientation ? rawExif!.imageIfd.orientation : 1;
 
     if (!hasOrientation || orientation == 1) {
       return null;
@@ -123,16 +123,5 @@ abstract final class ImageOrientation {
 
     // Re-encode as upright JPEG (no orientation tag in the output).
     return Uint8List.fromList(img.encodeJpg(decoded, quality: 95));
-  }
-
-  /// Temporary debug logger. Prints only in debug/profile mode.
-  ///
-  /// TODO(debug): Remove before release.
-  static void debugLog(String message) {
-    assert(() {
-      // ignore: avoid_print
-      print(message);
-      return true;
-    }());
   }
 }

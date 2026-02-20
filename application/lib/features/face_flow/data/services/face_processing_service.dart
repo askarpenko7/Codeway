@@ -50,8 +50,8 @@ class FaceProcessingService {
   FaceProcessingService({
     required DetectFacesUseCase detectFacesUseCase,
     required FileStorageService fileStorageService,
-  })  : _detectFacesUseCase = detectFacesUseCase,
-        _fileStorageService = fileStorageService;
+  }) : _detectFacesUseCase = detectFacesUseCase,
+       _fileStorageService = fileStorageService;
 
   final DetectFacesUseCase _detectFacesUseCase;
   final FileStorageService _fileStorageService;
@@ -122,6 +122,16 @@ class FaceProcessingService {
 
     // ── Step 6: Save files ────────────────────────────────────────────────
     final fileId = _uuid.v4();
+
+    // Copy the orientation-normalized input image to persistent storage so
+    // it survives app restarts. We use normalizedPath (not the raw camera
+    // path) because the original may be in a temp directory that iOS purges
+    // between launches, and using the normalized version ensures the stored
+    // "before" image has correct pixel orientation without EXIF dependency.
+    final persistentInputPath = await _fileStorageService.saveOriginal(
+      normalizedPath,
+    );
+
     final outputPath = await _fileStorageService.saveProcessed(
       compositeBytes,
       '$fileId.jpg',
@@ -135,7 +145,7 @@ class FaceProcessingService {
 
     return ProcessingResult(
       type: ProcessingType.face,
-      inputPath: imagePath,
+      inputPath: persistentInputPath,
       outputPath: outputPath,
       thumbnailPath: thumbnailPath,
       metadata: {'faceCount': faces.length},

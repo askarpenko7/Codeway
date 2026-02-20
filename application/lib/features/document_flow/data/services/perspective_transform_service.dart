@@ -36,9 +36,7 @@ class PerspectiveTransformService {
       for (final c in corners) ...[c.dx, c.dy],
     ];
 
-    return Isolate.run(
-      () => _transformInIsolate(imageBytes, cornerValues),
-    );
+    return Isolate.run(() => _transformInIsolate(imageBytes, cornerValues));
   }
 
   // =========================================================================

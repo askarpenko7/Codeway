@@ -12,10 +12,7 @@ class AppPdfBadge extends StatelessWidget {
   ///
   /// [child] is the centered icon or widget. When omitted, a default
   /// PDF file icon is rendered.
-  const AppPdfBadge({
-    this.child,
-    super.key,
-  });
+  const AppPdfBadge({this.child, super.key});
 
   /// The centered content. Defaults to a styled file icon.
   final Widget? child;
@@ -34,7 +31,8 @@ class AppPdfBadge extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: child ??
+      child:
+          child ??
           const Icon(
             Icons.picture_as_pdf_rounded,
             color: AppColors.primary,

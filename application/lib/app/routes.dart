@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:application/features/capture/presentation/bindings/camera_binding.dart';
 import 'package:application/features/capture/presentation/screens/camera_screen.dart';
 import 'package:application/features/face_flow/presentation/bindings/face_result_binding.dart';
+import 'package:application/features/document_flow/presentation/bindings/document_result_binding.dart';
+import 'package:application/features/document_flow/presentation/screens/document_result_screen.dart';
 import 'package:application/features/face_flow/presentation/bindings/preview_binding.dart';
 import 'package:application/features/face_flow/presentation/screens/face_result_screen.dart';
 import 'package:application/features/face_flow/presentation/screens/full_screen_preview.dart';
@@ -12,8 +14,6 @@ import 'package:application/features/history/presentation/screens/history_detail
 import 'package:application/features/history/presentation/screens/home_screen.dart';
 import 'package:application/features/processing/presentation/bindings/processing_binding.dart';
 import 'package:application/features/processing/presentation/screens/processing_screen.dart';
-
-import 'placeholder_screen.dart';
 
 /// Named route path constants and [GetPage] definitions for the application.
 ///
@@ -50,15 +50,8 @@ abstract class AppRoutes {
   // ── Page definitions ─────────────────────────────────────────────────────
 
   /// All [GetPage] entries for the application.
-  ///
-  /// Screens that have not yet been implemented use [PlaceholderScreen] so
-  /// that all routes resolve without errors during development.
   static final pages = <GetPage>[
-    GetPage(
-      name: home,
-      page: () => const HomeScreen(),
-      binding: HomeBinding(),
-    ),
+    GetPage(name: home, page: () => const HomeScreen(), binding: HomeBinding()),
     GetPage(
       name: camera,
       page: () => const CameraScreen(),
@@ -76,7 +69,8 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: documentResult,
-      page: () => const PlaceholderScreen(title: 'Document Result'),
+      page: () => const DocumentResultScreen(),
+      binding: DocumentResultBinding(),
     ),
     GetPage(
       name: historyDetail,

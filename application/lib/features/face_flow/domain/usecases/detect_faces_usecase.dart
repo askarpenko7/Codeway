@@ -25,16 +25,17 @@ class DetectFacesUseCase {
   /// is created (accuracy mode improves bounding-box precision at a
   /// small speed cost, which is acceptable for single-image processing).
   DetectFacesUseCase({FaceDetector? faceDetector})
-      : _faceDetector = faceDetector ??
-            FaceDetector(
-              options: FaceDetectorOptions(
-                enableLandmarks: false,
-                enableContours: false,
-                enableClassification: false,
-                enableTracking: false,
-                performanceMode: FaceDetectorMode.accurate,
-              ),
-            );
+    : _faceDetector =
+          faceDetector ??
+          FaceDetector(
+            options: FaceDetectorOptions(
+              enableLandmarks: false,
+              enableContours: false,
+              enableClassification: false,
+              enableTracking: false,
+              performanceMode: FaceDetectorMode.accurate,
+            ),
+          );
 
   final FaceDetector _faceDetector;
 
@@ -58,30 +59,11 @@ class DetectFacesUseCase {
     // Normalize EXIF orientation so ML Kit sees upright pixel data.
     final normalizedPath = await ImageOrientation.normalize(imagePath);
 
-    // TODO(debug): Remove debug logging before release.
-    ImageOrientation.debugLog(
-      '[DetectFacesUseCase] original=$imagePath, '
-      'normalized=$normalizedPath, '
-      'sameFile=${imagePath == normalizedPath}',
-    );
-
     final inputImage = InputImage.fromFilePath(normalizedPath);
     final faces = await _faceDetector.processImage(inputImage);
 
-    // TODO(debug): Remove debug logging before release.
-    ImageOrientation.debugLog(
-      '[DetectFacesUseCase] ML Kit found ${faces.length} face(s)',
-    );
-    for (final face in faces) {
-      ImageOrientation.debugLog(
-        '[DetectFacesUseCase]   bbox=${face.boundingBox}',
-      );
-    }
-
     return faces
-        .map(
-          (face) => DetectedFace(boundingBox: face.boundingBox),
-        )
+        .map((face) => DetectedFace(boundingBox: face.boundingBox))
         .toList();
   }
 
