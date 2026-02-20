@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=4200">
+  <title>ImageFlow v5 – UI Kit + Screens</title>
+  <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+  <style>
+    :root {
+      --bg: #1A1A24;
+      --surface: #232432;
+      --surface-container: #28283B;
+      --surface-container-high: #2A2A3A;
+      --surface-dim: #22222E;
+      --primary: #EC6470;
+      --primary-light: #EC6971;
+      --primary-dark: #EB546D;
+      --text-primary: #FFFFFF;
+      --text-secondary: #6B6A75;
+      --text-on-primary: #FFFFFF;
+      --divider: #353543;
+      --error: #CF6679;
+      --radius-xs: 8px;
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+      --radius-full: 999px;
+      --gradient-primary: linear-gradient(135deg, var(--primary-dark), var(--primary-light));
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; color: var(--text-primary); background: #0D0D14; -webkit-font-smoothing: antialiased; }
+
+    /* Layout */
+    .page-section { padding: 48px 56px 32px; }
+    .section-title { color: var(--primary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 32px; }
+    .section-subtitle { color: var(--text-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; margin-top: 28px; }
+    .section-subtitle:first-of-type { margin-top: 0; }
+    .divider-line { height: 1px; background: var(--divider); margin: 0 56px; }
+    .screens-row { display: flex; gap: 32px; flex-wrap: wrap; }
+    .screen-wrapper { display: flex; flex-direction: column; }
+    .screen-label { color: #6B6A75; font-size: 12px; font-weight: 500; letter-spacing: 1px; margin-bottom: 10px; }
+    .flow-arrow { display: flex; align-items: center; align-self: center; color: var(--primary); font-size: 22px; margin-top: 28px; padding: 0 2px; }
+    .kit-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px; }
+    .kit-item { display: flex; flex-direction: column; gap: 6px; }
+    .kit-label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+    .kit-dark-bg { background: var(--bg); border-radius: var(--radius-md); padding: 20px; }
+
+    /* Buttons */
+    .btn-primary { display: flex; align-items: center; justify-content: center; height: 52px; padding: 0 32px; background: var(--gradient-primary); border: none; border-radius: var(--radius-full); color: var(--text-on-primary); font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn-secondary { display: flex; align-items: center; justify-content: center; height: 52px; padding: 0 32px; background: transparent; border: 1.5px solid var(--divider); border-radius: var(--radius-full); color: var(--text-primary); font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn-secondary-danger { border-color: rgba(207,102,121,0.3); color: var(--error); }
+    .btn-text { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; background: none; border: none; color: var(--text-secondary); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+    /* Navigation */
+    .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 28px 10px; flex-shrink: 0; }
+    .status-bar .time { font-size: 16px; font-weight: 600; letter-spacing: 0.5px; }
+    .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+    .status-bar .icons .dot { width: 6px; height: 6px; background: var(--text-primary); border-radius: 50%; }
+    .top-bar { display: flex; align-items: center; padding: 8px 24px 12px; flex-shrink: 0; }
+    .top-bar-back { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.06); flex-shrink: 0; }
+    .top-bar .title { font-size: 22px; font-weight: 700; line-height: 1.25; }
+    .top-bar .spacer { flex: 1; }
+
+    /* Icon buttons */
+    .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .icon-btn-surface { width: 44px; height: 44px; border-radius: var(--radius-xs); background: var(--surface-container); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* FAB */
+    .fab { position: absolute; bottom: 40px; right: 24px; width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(236,100,112,0.4); color: white; font-size: 28px; font-weight: 300; z-index: 10; }
+
+    /* Tiles */
+    .history-tile { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--surface); border-radius: var(--radius-md); }
+    .history-tile .thumb { width: 48px; height: 48px; border-radius: var(--radius-xs); flex-shrink: 0; }
+    .history-tile .info { flex: 1; }
+    .history-tile .info .tile-title { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .history-tile .info .tile-date { font-size: 12px; color: var(--text-secondary); }
+    .tile-chevron { color: var(--text-secondary); flex-shrink: 0; }
+    .option-tile { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--surface-container); border-radius: var(--radius-sm); }
+    .option-tile .icon-box { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+    .option-tile .label { font-size: 16px; font-weight: 500; }
+
+    /* Bottom sheet */
+    .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 20; }
+    .bottom-sheet { position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 24px 24px 48px; z-index: 30; }
+    .sheet-handle { width: 36px; height: 4px; background: var(--divider); border-radius: 2px; margin: 0 auto 16px; }
+    .sheet-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+    /* Progress */
+    .progress-track { height: 4px; background: var(--surface-container); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--gradient-primary); border-radius: 2px; }
+
+    /* Chips */
+    .chip { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; }
+    .chip-primary { background: rgba(236,100,112,0.12); color: var(--primary); }
+
+    /* PDF badge */
+    .pdf-badge { width: 100px; height: 100px; background: rgba(236,100,112,0.10); border: 1.5px solid rgba(236,100,112,0.4); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+
+    /* State icons */
+    .state-icon { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .state-icon-muted { background: var(--surface); }
+    .state-icon-error { background: rgba(207,102,121,0.12); }
+
+    /* Before/After slider */
+    .ba-container { position: relative; width: 100%; aspect-ratio: 4/5; border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+    .ba-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .ba-before { background: var(--surface-container); }
+    .ba-after { background: var(--surface-container-high); clip-path: inset(0 45% 0 0); }
+    .ba-slider-line { position: absolute; top: 0; bottom: 0; left: 55%; width: 3px; background: white; z-index: 5; }
+    .ba-handle { position: absolute; top: 50%; left: 55%; transform: translate(-50%,-50%); width: 36px; height: 36px; background: white; border-radius: 50%; z-index: 6; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+    /* Shutter */
+    .shutter { width: 72px; height: 72px; border-radius: 50%; border: 3px solid white; padding: 4px; display: flex; align-items: center; justify-content: center; }
+    .shutter-inner { width: 100%; height: 100%; border-radius: 50%; background: white; }
+
+    /* Phone */
+    .phone { width: 393px; height: 852px; background: var(--bg); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+    .content { flex: 1; padding: 0 24px; overflow-y: auto; display: flex; flex-direction: column; }
+
+    /* ── Action bar (result screens) ── */
+    .action-bar {
+      display: flex; gap: 4px; justify-content: center;
+      padding: 12px 0;
+    }
+    .action-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: 72px; padding: 10px 0;
+      cursor: pointer;
+    }
+    .action-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: var(--surface); display: flex; align-items: center; justify-content: center;
+    }
+    .action-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+
+    /* ── Camera screen specific ── */
+    .cam-viewfinder {
+      flex: 1; margin: 0; position: relative;
+      background: #0E0E16; display: flex; align-items: center; justify-content: center;
+    }
+    .cam-top-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 20px; z-index: 5;
+    }
+    .cam-bottom {
+      padding: 20px 24px 44px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(0deg, rgba(10,10,16,0.95) 0%, rgba(10,10,16,0.6) 70%, transparent 100%);
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 5;
+    }
+    .cam-gallery-preview {
+      width: 48px; height: 48px; border-radius: var(--radius-xs);
+      background: var(--surface-container); border: 2px solid rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .cam-flip-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
+    }
+    .cam-mode-bar {
+      display: flex; gap: 20px; justify-content: center; align-items: center;
+      padding: 8px 0 4px;
+    }
+    .cam-mode { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.5px; }
+    .cam-mode-active { color: var(--primary); }
+    .cam-mode-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); margin-top: 4px; }
+    .cam-focus-ring {
+      width: 68px; height: 68px; border-radius: 50%; border: 1.5px solid rgba(236,100,112,0.5);
+      position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+    }
+
+    /* ── Full-screen preview ── */
+    .preview-image {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      background: #0E0E16; position: relative; overflow: hidden;
+    }
+    .preview-top-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 20px;
+      background: linear-gradient(180deg, rgba(10,10,16,0.8) 0%, transparent 100%);
+    }
+    .preview-bottom-bar {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 5;
+      padding: 16px 24px 44px;
+      background: linear-gradient(0deg, rgba(10,10,16,0.9) 0%, rgba(10,10,16,0.5) 60%, transparent 100%);
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .toggle-row {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .toggle-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .toggle-label-active { color: var(--text-primary); }
+    .toggle-track {
+      width: 48px; height: 28px; border-radius: 14px;
+      background: var(--surface-container); position: relative;
+      transition: background 0.2s;
+    }
+    .toggle-track-on { background: var(--primary); }
+    .toggle-knob {
+      width: 22px; height: 22px; border-radius: 50%; background: white;
+      position: absolute; top: 3px; left: 3px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .toggle-knob-on { left: 23px; }
+    .zoom-indicator {
+      position: absolute; bottom: 50%; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .pinch-icon {
+      display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                     UI KIT – NEW COMPONENTS                   -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">UI Kit – Components</div>
+
+  <!-- BUTTONS -->
+  <div class="section-subtitle">Buttons</div>
+  <div class="kit-row">
+    <div class="kit-item"><div class="kit-label">Primary</div><div class="kit-dark-bg" style="width: 320px;"><button class="btn-primary">Button Label</button></div></div>
+    <div class="kit-item"><div class="kit-label">Secondary</div><div class="kit-dark-bg" style="width: 320px;"><button class="btn-secondary">Button Label</button></div></div>
+    <div class="kit-item"><div class="kit-label">Secondary Danger</div><div class="kit-dark-bg" style="width: 320px;"><button class="btn-secondary btn-secondary-danger">Delete</button></div></div>
+    <div class="kit-item"><div class="kit-label">Text</div><div class="kit-dark-bg" style="width: 180px; display: flex; justify-content: center;"><button class="btn-text">Text Link</button></div></div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div class="section-subtitle">Navigation</div>
+  <div class="kit-row">
+    <div class="kit-item"><div class="kit-label">Status Bar</div><div class="kit-dark-bg" style="width: 393px; padding: 0;"><div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>
+    <div class="kit-item"><div class="kit-label">Top Bar – Title Only</div><div class="kit-dark-bg" style="width: 393px; padding: 0;"><div class="top-bar"><span class="title">Page Title</span></div></div></div>
+    <div class="kit-item">
+      <div class="kit-label">Top Bar – Back + Title + Actions</div>
+      <div class="kit-dark-bg" style="width: 393px; padding: 0;">
+        <div class="top-bar">
+          <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="title" style="margin-left: 4px;">Page Title</span>
+          <div class="spacer"></div>
+          <div class="icon-btn" style="width: 36px; height: 36px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v7m0 0l3-3m-3 3L6 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <div class="kit-item"><div class="kit-label">Back Button</div><div class="kit-dark-bg"><div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div>
+  </div>
+
+  <!-- ACTION BAR -->
+  <div class="section-subtitle">Action Bar (Result Screens)</div>
+  <div class="kit-row">
+    <div class="kit-item">
+      <div class="kit-label">Action Bar</div>
+      <div class="kit-dark-bg" style="width: 393px;">
+        <div class="action-bar">
+          <div class="action-item">
+            <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <span class="action-label">Share</span>
+          </div>
+          <div class="action-item">
+            <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <span class="action-label">Save</span>
+          </div>
+          <div class="action-item">
+            <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+            <span class="action-label" style="color: var(--error);">Delete</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kit-item">
+      <div class="kit-label">Action Icon</div>
+      <div class="kit-dark-bg" style="display: flex; gap: 12px;">
+        <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMERA CONTROLS -->
+  <div class="section-subtitle">Camera Controls</div>
+  <div class="kit-row" style="align-items: center;">
+    <div class="kit-item"><div class="kit-label">Shutter</div><div class="kit-dark-bg" style="background: #0A0A10;"><div class="shutter"><div class="shutter-inner"></div></div></div></div>
+    <div class="kit-item"><div class="kit-label">Camera Flip</div><div class="kit-dark-bg" style="background: #0A0A10;"><div class="cam-flip-btn"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M16 8l2-2-2-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 6h14" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M6 14l-2 2 2 2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 16H4" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div></div></div>
+    <div class="kit-item"><div class="kit-label">Gallery Preview</div><div class="kit-dark-bg" style="background: #0A0A10;"><div class="cam-gallery-preview"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="16" height="16" rx="2" stroke="#6B6A75" stroke-width="1.3" fill="none"/><path d="M2 14l4.5-3.5 3 2 3.5-3 5 4.5" stroke="#6B6A75" stroke-width="1.2" fill="none"/></svg></div></div></div>
+    <div class="kit-item"><div class="kit-label">Flash Off / On</div><div class="kit-dark-bg" style="background: #0A0A10; display: flex; gap: 12px;">
+      <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M10 2L4 10h4l-1 6 7-8h-4.5L10 2z" stroke="#6B6A75" stroke-width="1.3" stroke-linejoin="round" fill="none"/></svg></div>
+      <div class="icon-btn" style="background: rgba(236,100,112,0.15);"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M10 2L4 10h4l-1 6 7-8h-4.5L10 2z" stroke="#EC6470" stroke-width="1.3" stroke-linejoin="round" fill="none"/></svg></div>
+    </div></div>
+    <div class="kit-item"><div class="kit-label">Mode Selector</div><div class="kit-dark-bg" style="background: #0A0A10; width: 220px;">
+      <div class="cam-mode-bar">
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span class="cam-mode cam-mode-active">PHOTO</span>
+          <div class="cam-mode-dot"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <span class="cam-mode">VIDEO</span>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- TILES -->
+  <div class="section-subtitle">Tiles &amp; Sheets</div>
+  <div class="kit-row">
+    <div class="kit-item"><div class="kit-label">History Tile</div><div class="kit-dark-bg" style="width: 345px; padding: 12px;">
+      <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 14, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div></div>
+    <div class="kit-item"><div class="kit-label">Option Tile</div><div class="kit-dark-bg" style="width: 345px; padding: 12px;">
+      <div class="option-tile"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="14" rx="3" stroke="white" stroke-width="1.5" fill="none"/><circle cx="12" cy="13" r="4" stroke="white" stroke-width="1.5" fill="none"/></svg></div><span class="label">Option Label</span></div>
+    </div></div>
+    <div class="kit-item"><div class="kit-label">Delete Confirmation</div>
+      <div style="width: 345px; background: var(--surface); border-radius: var(--radius-lg); padding: 20px 24px 28px;">
+        <div style="width: 36px; height: 4px; background: var(--divider); border-radius: 2px; margin: 0 auto 16px;"></div>
+        <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Delete this item?</div>
+        <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px;">This action cannot be undone. The result and history entry will be permanently removed.</div>
+        <button class="btn-secondary btn-secondary-danger" style="margin-bottom: 10px;">Delete Permanently</button>
+        <button class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGES, PROGRESS, STATES -->
+  <div class="section-subtitle">Badges, Progress &amp; States</div>
+  <div class="kit-row" style="align-items: center;">
+    <div class="kit-item"><div class="kit-label">Chip</div><div class="kit-dark-bg"><div class="chip chip-primary">2 faces detected</div></div></div>
+    <div class="kit-item"><div class="kit-label">PDF Badge</div><div class="kit-dark-bg"><div class="pdf-badge"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M9 3h12l7 7v22a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2z" stroke="#EC6470" stroke-width="1.5" fill="none"/><path d="M21 3v7h7" stroke="#EC6470" stroke-width="1.5" fill="none"/><text x="18" y="25" text-anchor="middle" fill="#EC6470" font-size="8" font-weight="700">PDF</text></svg></div></div></div>
+    <div class="kit-item"><div class="kit-label">Progress</div><div class="kit-dark-bg" style="width: 240px;"><div class="progress-track"><div class="progress-fill" style="width: 40%;"></div></div></div></div>
+    <div class="kit-item"><div class="kit-label">Muted State</div><div class="kit-dark-bg"><div class="state-icon state-icon-muted"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="3" y="6" width="30" height="24" rx="3" stroke="#6B6A75" stroke-width="1.5" fill="none"/><circle cx="12" cy="15" r="3" stroke="#6B6A75" stroke-width="1.5" fill="none"/><path d="M3 24l8-6 5 4 6-5 11 7" stroke="#6B6A75" stroke-width="1.5" fill="none"/></svg></div></div></div>
+    <div class="kit-item"><div class="kit-label">Error State</div><div class="kit-dark-bg"><div class="state-icon state-icon-error"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="#CF6679" stroke-width="1.5" fill="none"/><line x1="18" y1="11" x2="18" y2="20" stroke="#CF6679" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="24" r="1.2" fill="#CF6679"/></svg></div></div></div>
+    <div class="kit-item"><div class="kit-label">Slider</div><div class="kit-dark-bg" style="width: 280px;">
+      <div class="ba-container" style="aspect-ratio: 16/9;">
+        <div class="ba-layer ba-before"><span style="font-size: 11px; color: var(--text-secondary);">Original</span></div>
+        <div class="ba-layer ba-after"><span style="font-size: 11px; color: #8A8A9A;">Processed</span></div>
+        <div class="ba-slider-line"></div>
+        <div class="ba-handle"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 6L4 10l3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6l3 4-3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="divider-line"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                     SCREENS – MAIN FLOW                       -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">Screens – Main Flow</div>
+  <div class="screens-row">
+
+    <!-- 1. HOME -->
+    <div class="screen-wrapper">
+      <div class="screen-label">1. Home</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar"><span class="title">ImageFlow</span></div>
+        <div class="content" style="gap: 10px; padding-top: 8px;">
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 14, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #7B4A8C, #9B5FA0);"></div><div class="info"><div class="tile-title">Document Scan</div><div class="tile-date">Jan 14, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 13, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="fab">+</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow">&#8594;</div>
+
+    <!-- 2. CAPTURE MODAL -->
+    <div class="screen-wrapper">
+      <div class="screen-label">2. Capture Modal</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar" style="opacity: 0.35;"><span class="title">ImageFlow</span></div>
+        <div class="content" style="opacity: 0.15;"></div>
+        <div class="overlay"></div>
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">Choose Source</div>
+          <div class="option-tile" style="margin-bottom: 8px;"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="14" rx="3" stroke="white" stroke-width="1.5" fill="none"/><circle cx="12" cy="13" r="4" stroke="white" stroke-width="1.5" fill="none"/><rect x="9" y="6" width="6" height="2.5" rx="1" stroke="white" stroke-width="1.2" fill="none"/></svg></div><span class="label">Camera</span></div>
+          <div class="option-tile"><div class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.5" fill="none"/><circle cx="8.5" cy="9" r="2" stroke="white" stroke-width="1.2" fill="none"/><path d="M3 17l5-4 3 2.5 4-3.5 6 5" stroke="white" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><span class="label">Gallery</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-arrow">&#8594;</div>
+
+    <!-- 3. CAMERA – full rework -->
+    <div class="screen-wrapper">
+      <div class="screen-label">3. Camera</div>
+      <div class="phone" style="background: #0A0A10;">
+        <div class="status-bar" style="color: white;"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+
+        <!-- Viewfinder (edge-to-edge feel) -->
+        <div class="cam-viewfinder">
+          <!-- Overlay top controls -->
+          <div class="cam-top-bar">
+            <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="display: flex; gap: 10px;">
+              <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M10 2L4 10h4l-1 6 7-8h-4.5L10 2z" stroke="#6B6A75" stroke-width="1.3" stroke-linejoin="round" fill="none"/></svg></div>
+            </div>
+          </div>
+
+          <!-- Viewfinder content -->
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+            <svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="6" y="12" width="44" height="32" rx="4" stroke="#353543" stroke-width="1.5" fill="none"/><circle cx="28" cy="28" r="9" stroke="#353543" stroke-width="1.5" fill="none"/></svg>
+            <span style="font-size: 12px; color: var(--text-secondary);">Camera Preview</span>
+          </div>
+
+          <!-- Focus ring indicator -->
+          <div class="cam-focus-ring"></div>
+
+          <!-- Bottom controls overlay -->
+          <div class="cam-bottom">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%;">
+              <!-- Mode selector -->
+              <div class="cam-mode-bar">
+                <div style="display: flex; flex-direction: column; align-items: center;">
+                  <span class="cam-mode cam-mode-active">PHOTO</span>
+                  <div class="cam-mode-dot"></div>
+                </div>
+              </div>
+              <!-- Controls row -->
+              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                <!-- Gallery preview -->
+                <div class="cam-gallery-preview">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="16" height="16" rx="2" stroke="#6B6A75" stroke-width="1.3" fill="none"/><path d="M2 14l4.5-3.5 3 2 3.5-3 5 4.5" stroke="#6B6A75" stroke-width="1.2" fill="none"/></svg>
+                </div>
+                <!-- Shutter -->
+                <div class="shutter"><div class="shutter-inner"></div></div>
+                <!-- Camera flip -->
+                <div class="cam-flip-btn">
+                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M16 8l2-2-2-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 6h14" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M6 14l-2 2 2 2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 16H4" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-arrow">&#8594;</div>
+
+    <!-- 4. PROCESSING -->
+    <div class="screen-wrapper">
+      <div class="screen-label">4. Processing</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div style="width: 120px; height: 120px; background: var(--surface); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="4" y="8" width="40" height="32" rx="4" stroke="#6B6A75" stroke-width="2" fill="none"/><circle cx="16" cy="20" r="4" stroke="#6B6A75" stroke-width="2" fill="none"/><path d="M4 32l12-10 8 6 8-6 12 10" stroke="#6B6A75" stroke-width="2" fill="none"/></svg>
+          </div>
+          <div style="height: 24px;"></div>
+          <div style="font-size: 22px; font-weight: 700;">Processing...</div>
+          <div style="height: 24px;"></div>
+          <div style="width: 100%; max-width: 260px;"><div class="progress-track"><div class="progress-fill" style="width: 40%;"></div></div></div>
+          <div style="height: 14px;"></div>
+          <div style="font-size: 13px; color: var(--text-secondary);">Detecting faces...</div>
+          <div style="height: 48px;"></div>
+          <button class="btn-text">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="divider-line"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                     SCREENS – RESULTS                         -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">Screens – Result Screens</div>
+  <div class="screens-row">
+
+    <!-- 5a. FACE RESULT – with actions -->
+    <div class="screen-wrapper">
+      <div class="screen-label">5a. Face Result</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar">
+          <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="title" style="margin-left: 4px;">Face Result</span>
+        </div>
+        <div class="content" style="gap: 12px;">
+          <div style="display: flex; gap: 8px;"><div class="chip chip-primary">2 faces detected</div></div>
+          <!-- Slider -->
+          <div class="ba-container">
+            <div class="ba-layer ba-before"><span style="font-size: 13px; color: var(--text-secondary);">Original Photo</span></div>
+            <div class="ba-layer ba-after"><span style="font-size: 13px; color: #8A8A9A;">B&amp;W Filter</span></div>
+            <div class="ba-slider-line"></div>
+            <div class="ba-handle"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 6L4 10l3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6l3 4-3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <!-- Action bar -->
+          <div class="action-bar">
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <span class="action-label">Share</span>
+            </div>
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <span class="action-label">Save</span>
+            </div>
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+              <span class="action-label" style="color: var(--error);">Delete</span>
+            </div>
+          </div>
+          <div style="flex: 1;"></div>
+          <button class="btn-primary">Done</button>
+          <div style="height: 24px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5b. DOCUMENT RESULT – with actions -->
+    <div class="screen-wrapper">
+      <div class="screen-label">5b. Document Result</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar">
+          <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="title" style="margin-left: 4px;">PDF Created</span>
+        </div>
+        <div class="content" style="align-items: center;">
+          <div style="flex: 1;"></div>
+          <div class="pdf-badge"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M9 3h12l7 7v22a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2z" stroke="#EC6470" stroke-width="1.5" fill="none"/><path d="M21 3v7h7" stroke="#EC6470" stroke-width="1.5" fill="none"/><text x="18" y="25" text-anchor="middle" fill="#EC6470" font-size="8" font-weight="700">PDF</text></svg></div>
+          <div style="height: 20px;"></div>
+          <div style="font-size: 22px; font-weight: 700; text-align: center;">Document Title</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 13px; color: var(--text-secondary);">1 page &middot; 245 KB</div>
+          <div style="height: 28px;"></div>
+          <!-- Action bar -->
+          <div class="action-bar">
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <span class="action-label">Share</span>
+            </div>
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <span class="action-label">Save</span>
+            </div>
+            <div class="action-item">
+              <div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+              <span class="action-label" style="color: var(--error);">Delete</span>
+            </div>
+          </div>
+          <div style="flex: 1;"></div>
+          <button class="btn-primary">Open PDF</button>
+          <div style="height: 32px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5a from history -->
+    <div class="screen-wrapper">
+      <div class="screen-label">Face Result (from history)</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar">
+          <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="title" style="margin-left: 4px;">Face Result</span>
+        </div>
+        <div class="content" style="gap: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="chip chip-primary">2 faces detected</div>
+            <div style="font-size: 12px; color: var(--text-secondary);">Jan 14, 2026</div>
+          </div>
+          <div class="ba-container">
+            <div class="ba-layer ba-before"><span style="font-size: 13px; color: var(--text-secondary);">Original Photo</span></div>
+            <div class="ba-layer ba-after"><span style="font-size: 13px; color: #8A8A9A;">B&amp;W Filter</span></div>
+            <div class="ba-slider-line"></div>
+            <div class="ba-handle"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 6L4 10l3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6l3 4-3 4" stroke="#1A1A24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="action-bar">
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Share</span></div>
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Save</span></div>
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><span class="action-label" style="color: var(--error);">Delete</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5b from history -->
+    <div class="screen-wrapper">
+      <div class="screen-label">Document Result (from history)</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar">
+          <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="title" style="margin-left: 4px;">PDF Created</span>
+        </div>
+        <div class="content" style="align-items: center;">
+          <div style="flex: 1;"></div>
+          <div class="pdf-badge"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M9 3h12l7 7v22a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2z" stroke="#EC6470" stroke-width="1.5" fill="none"/><path d="M21 3v7h7" stroke="#EC6470" stroke-width="1.5" fill="none"/><text x="18" y="25" text-anchor="middle" fill="#EC6470" font-size="8" font-weight="700">PDF</text></svg></div>
+          <div style="height: 20px;"></div>
+          <div style="font-size: 22px; font-weight: 700; text-align: center;">Document Title</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 13px; color: var(--text-secondary);">1 page &middot; 245 KB &middot; Jan 14, 2026</div>
+          <div style="height: 28px;"></div>
+          <div class="action-bar">
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 7l-3-3-3 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Share</span></div>
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 13v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4v9" stroke="white" stroke-width="1.5" stroke-linecap="round"/><path d="M7 10l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Save</span></div>
+            <div class="action-item"><div class="action-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 7h8M8 7V5.5a1.5 1.5 0 013 0V7M5 7l.8 8.5a2 2 0 002 1.5h4.4a2 2 0 002-1.5L15 7" stroke="#CF6679" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><span class="action-label" style="color: var(--error);">Delete</span></div>
+          </div>
+          <div style="flex: 1;"></div>
+          <button class="btn-primary">Open PDF</button>
+          <div style="height: 32px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="divider-line"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                     SCREENS – DELETION                        -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">Screens – Deletion Flow</div>
+  <div class="screens-row">
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Delete Confirmation</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar"><div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="title" style="margin-left: 4px;">Face Result</span></div>
+        <div class="content" style="gap: 16px; opacity: 0.3;"><div class="ba-container" style="aspect-ratio: 4/3;"></div></div>
+        <div class="overlay"></div>
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Delete this item?</div>
+          <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px;">This action cannot be undone. The result and history entry will be permanently removed.</div>
+          <button class="btn-secondary btn-secondary-danger" style="margin-bottom: 10px;">Delete Permanently</button>
+          <button class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-arrow">&#8594;</div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Home (item deleted)</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar"><span class="title">ImageFlow</span></div>
+        <div class="content" style="gap: 10px; padding-top: 8px;">
+          <div style="background: var(--surface-container-high); border-radius: var(--radius-sm); padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#EC6470" stroke-width="1.5" fill="none"/><path d="M7 10l2 2 4-4" stroke="#EC6470" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            <span style="font-size: 14px; font-weight: 500; flex: 1;">Item deleted</span>
+          </div>
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #7B4A8C, #9B5FA0);"></div><div class="info"><div class="tile-title">Document Scan</div><div class="tile-date">Jan 14, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 13, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="fab">+</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow" style="color: var(--text-secondary); font-size: 14px;">alt</div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Swipe Delete</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar"><span class="title">ImageFlow</span></div>
+        <div class="content" style="gap: 10px; padding-top: 8px;">
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 14, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div style="position: relative; overflow: hidden; border-radius: var(--radius-md);">
+            <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 80px; background: var(--error); display: flex; align-items: center; justify-content: center; border-radius: 0 var(--radius-md) var(--radius-md) 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+            <div class="history-tile" style="transform: translateX(-60px); position: relative; z-index: 1;">
+              <div class="thumb" style="background: linear-gradient(135deg, #7B4A8C, #9B5FA0);"></div>
+              <div class="info"><div class="tile-title">Document Scan</div><div class="tile-date">Jan 14, 2026</div></div>
+            </div>
+          </div>
+          <div class="history-tile"><div class="thumb" style="background: linear-gradient(135deg, #EB546D, #EC6971);"></div><div class="info"><div class="tile-title">Face Processed</div><div class="tile-date">Jan 13, 2026</div></div><svg class="tile-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M8 5l5 5-5 5" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="fab">+</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="divider-line"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                     SCREENS – EMPTY & ERROR                   -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">Screens – Empty &amp; Error States</div>
+  <div class="screens-row">
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Home – Empty</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="top-bar"><span class="title">ImageFlow</span></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div class="state-icon state-icon-muted"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="3" y="6" width="30" height="24" rx="3" stroke="#6B6A75" stroke-width="1.5" fill="none"/><circle cx="12" cy="15" r="3" stroke="#6B6A75" stroke-width="1.5" fill="none"/><path d="M3 24l8-6 5 4 6-5 11 7" stroke="#6B6A75" stroke-width="1.5" fill="none"/></svg></div>
+          <div style="height: 16px;"></div>
+          <div style="font-size: 18px; font-weight: 600;">No images yet</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 14px; color: var(--text-secondary); text-align: center; max-width: 240px; line-height: 1.5;">Capture a photo or pick from gallery to get started.</div>
+          <div style="height: 28px;"></div>
+          <button class="btn-primary" style="max-width: 220px;">Get Started</button>
+        </div>
+        <div class="fab">+</div>
+      </div>
+    </div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Camera – No Permission</div>
+      <div class="phone" style="background: #0A0A10;">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div style="padding: 12px 24px;"><div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div class="state-icon state-icon-muted"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="3" y="8" width="30" height="22" rx="3" stroke="#6B6A75" stroke-width="1.5" fill="none"/><circle cx="18" cy="19" r="6" stroke="#6B6A75" stroke-width="1.5" fill="none"/><line x1="5" y1="5" x2="31" y2="31" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div style="height: 16px;"></div>
+          <div style="font-size: 18px; font-weight: 600;">Camera Access Required</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 14px; color: var(--text-secondary); text-align: center; max-width: 260px; line-height: 1.5;">Allow camera access in Settings to take photos.</div>
+          <div style="height: 28px;"></div>
+          <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn-primary">Open Settings</button>
+            <button class="btn-secondary">Use Gallery Instead</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Processing – Error</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div class="state-icon state-icon-error"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="#CF6679" stroke-width="1.5" fill="none"/><line x1="18" y1="11" x2="18" y2="20" stroke="#CF6679" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="24" r="1.2" fill="#CF6679"/></svg></div>
+          <div style="height: 16px;"></div>
+          <div style="font-size: 18px; font-weight: 600;">Processing Failed</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 14px; color: var(--text-secondary); text-align: center; max-width: 260px; line-height: 1.5;">We couldn't process this image. The file may be corrupted or unsupported.</div>
+          <div style="height: 32px;"></div>
+          <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn-primary">Retry</button>
+            <button class="btn-secondary">Pick Another Image</button>
+          </div>
+          <div style="height: 12px;"></div>
+          <button class="btn-text">Go Home</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Processing – No Faces</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div class="state-icon state-icon-muted"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="14" r="7" stroke="#6B6A75" stroke-width="1.5" fill="none"/><path d="M8 32c0-6 4-11 10-11s10 5 10 11" stroke="#6B6A75" stroke-width="1.5" fill="none"/><line x1="28" y1="8" x2="8" y2="28" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div style="height: 16px;"></div>
+          <div style="font-size: 18px; font-weight: 600;">No Faces Detected</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 14px; color: var(--text-secondary); text-align: center; max-width: 260px; line-height: 1.5;">Try a photo with clear, visible faces.</div>
+          <div style="height: 32px;"></div>
+          <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn-primary">Try Another Photo</button>
+            <button class="btn-secondary">Scan as Document</button>
+          </div>
+          <div style="height: 12px;"></div>
+          <button class="btn-text">Go Home</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-wrapper">
+      <div class="screen-label">Processing – No Text</div>
+      <div class="phone">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+        <div class="content" style="align-items: center; justify-content: center;">
+          <div class="state-icon state-icon-muted"><svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M8 4h14l8 8v20a2 2 0 01-2 2H8a2 2 0 01-2-2V6a2 2 0 012-2z" stroke="#6B6A75" stroke-width="1.5" fill="none"/><path d="M22 4v8h8" stroke="#6B6A75" stroke-width="1.5" fill="none"/><line x1="12" y1="18" x2="24" y2="18" stroke="#6B6A75" stroke-width="1.2" stroke-linecap="round"/><line x1="12" y1="22" x2="20" y2="22" stroke="#6B6A75" stroke-width="1.2" stroke-linecap="round"/><line x1="28" y1="6" x2="8" y2="30" stroke="#6B6A75" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div style="height: 16px;"></div>
+          <div style="font-size: 18px; font-weight: 600;">No Text Found</div>
+          <div style="height: 6px;"></div>
+          <div style="font-size: 14px; color: var(--text-secondary); text-align: center; max-width: 260px; line-height: 1.5;">Make sure the document is well-lit and in focus.</div>
+          <div style="height: 32px;"></div>
+          <div style="width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 10px;">
+            <button class="btn-primary">Try Another Photo</button>
+            <button class="btn-secondary">Process as Face</button>
+          </div>
+          <div style="height: 12px;"></div>
+          <button class="btn-text">Go Home</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--                SCREENS – FULL-SCREEN FACE PREVIEW             -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="page-section">
+  <div class="section-title">Screens – Full-Screen Face Preview</div>
+  <div class="screens-row">
+
+    <!-- Preview – B&W OFF (Original) -->
+    <div class="screen-wrapper">
+      <div class="screen-label">Preview – Original</div>
+      <div class="phone" style="background: #0A0A10;">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+
+        <div class="preview-image">
+          <!-- Top bar overlay -->
+          <div class="preview-top-bar">
+            <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="display: flex; gap: 10px;">
+              <!-- Share -->
+              <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 6l-2.5-2.5L6 6" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5V11" stroke="white" stroke-width="1.4" stroke-linecap="round"/><path d="M2.5 11v2.5a2 2 0 002 2h9a2 2 0 002-2V11" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <!-- Save -->
+              <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2.5 11v2.5a2 2 0 002 2h9a2 2 0 002-2V11" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5V11" stroke="white" stroke-width="1.4" stroke-linecap="round"/><path d="M6 8.5l2.5 2.5L11 8.5" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+
+          <!-- Image placeholder (original color) -->
+          <div style="width: 340px; height: 460px; background: linear-gradient(165deg, #2A2A3A 0%, #1E1E2C 100%); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="24" r="12" stroke="#6B6A75" stroke-width="1.5" fill="none"/>
+              <path d="M12 56c0-11 9-20 20-20s20 9 20 20" stroke="#6B6A75" stroke-width="1.5" fill="none"/>
+            </svg>
+            <span style="font-size: 12px; color: var(--text-secondary);">Original Photo</span>
+          </div>
+
+          <!-- Pinch-to-zoom hint -->
+          <div class="zoom-indicator">
+            <div class="pinch-icon">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 14L2 18" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M14 6l4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M2 14l4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M18 6l-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <span style="font-size: 11px;">Pinch to zoom</span>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 14L2 18" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M14 6l4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M2 14l4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M18 6l-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+
+          <!-- Bottom bar with B&W toggle -->
+          <div class="preview-bottom-bar">
+            <div class="toggle-row">
+              <span class="toggle-label">B&amp;W Filter</span>
+              <div class="toggle-track">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-arrow" style="font-size: 14px; color: var(--text-secondary);">toggle</div>
+
+    <!-- Preview – B&W ON -->
+    <div class="screen-wrapper">
+      <div class="screen-label">Preview – B&amp;W On</div>
+      <div class="phone" style="background: #0A0A10;">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+
+        <div class="preview-image">
+          <!-- Top bar overlay -->
+          <div class="preview-top-bar">
+            <div class="top-bar-back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13 4L7 10l6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="display: flex; gap: 10px;">
+              <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 6l-2.5-2.5L6 6" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5V11" stroke="white" stroke-width="1.4" stroke-linecap="round"/><path d="M2.5 11v2.5a2 2 0 002 2h9a2 2 0 002-2V11" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="icon-btn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2.5 11v2.5a2 2 0 002 2h9a2 2 0 002-2V11" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 3.5V11" stroke="white" stroke-width="1.4" stroke-linecap="round"/><path d="M6 8.5l2.5 2.5L11 8.5" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+
+          <!-- Image placeholder (B&W grayscale look) -->
+          <div style="width: 340px; height: 460px; background: linear-gradient(165deg, #2E2E2E 0%, #1A1A1A 100%); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="24" r="12" stroke="#888" stroke-width="1.5" fill="none"/>
+              <path d="M12 56c0-11 9-20 20-20s20 9 20 20" stroke="#888" stroke-width="1.5" fill="none"/>
+            </svg>
+            <span style="font-size: 12px; color: #888;">B&amp;W Filter Applied</span>
+          </div>
+
+          <!-- Bottom bar with B&W toggle ON -->
+          <div class="preview-bottom-bar">
+            <div class="toggle-row">
+              <span class="toggle-label toggle-label-active">B&amp;W Filter</span>
+              <div class="toggle-track toggle-track-on">
+                <div class="toggle-knob toggle-knob-on"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-arrow" style="font-size: 14px; color: var(--text-secondary);">zoom</div>
+
+    <!-- Preview – Zoomed In -->
+    <div class="screen-wrapper">
+      <div class="screen-label">Preview – Zoomed</div>
+      <div class="phone" style="background: #0A0A10;">
+        <div class="status-bar"><span class="time">9:41</span><div class="icons"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+
+        <div class="preview-image">
+          <!-- Top bar hidden on zoom (faded) -->
+          <div class="preview-top-bar" style="opacity: 0;">
+            <div class="top-bar-back"></div>
+          </div>
+
+          <!-- Zoomed-in image (scaled, cropped feel) -->
+          <div style="width: 600px; height: 800px; background: linear-gradient(165deg, #2A2A3A 0%, #1E1E2C 100%); border-radius: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; transform: scale(1); position: relative;">
+            <svg width="120" height="120" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="24" r="12" stroke="#6B6A75" stroke-width="1" fill="none"/>
+              <path d="M12 56c0-11 9-20 20-20s20 9 20 20" stroke="#6B6A75" stroke-width="1" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Zoom level badge -->
+          <div style="position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border-radius: var(--radius-full); padding: 6px 16px; z-index: 5;">
+            <span style="font-size: 13px; font-weight: 600;">2.0x</span>
+          </div>
+
+          <!-- Bottom bar dimmed during zoom -->
+          <div class="preview-bottom-bar" style="opacity: 0.3;">
+            <div class="toggle-row">
+              <span class="toggle-label">B&amp;W Filter</span>
+              <div class="toggle-track">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div style="height: 56px;"></div>
+</body>
+</html>
