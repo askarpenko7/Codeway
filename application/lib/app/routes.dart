@@ -2,17 +2,72 @@ import 'package:get/get.dart';
 
 import 'placeholder_screen.dart';
 
+/// Named route path constants and [GetPage] definitions for the application.
+///
+/// Route constants are grouped by feature flow. The capture modal is not a
+/// page-level route -- it is displayed as a bottom sheet from the home screen.
 abstract class AppRoutes {
+  // ── Core ─────────────────────────────────────────────────────────────────
+  /// Home screen showing processing history list.
   static const home = '/';
-  static const capture = '/capture';
+
+  // ── Capture ──────────────────────────────────────────────────────────────
+  /// Camera capture screen with viewfinder and controls.
+  static const camera = '/camera';
+
+  // ── Processing ───────────────────────────────────────────────────────────
+  /// Auto-detection and processing progress screen.
   static const processing = '/processing';
-  static const result = '/result';
+
+  // ── Results ──────────────────────────────────────────────────────────────
+  /// Face processing result with before/after slider.
+  static const faceResult = '/face-result';
+
+  /// Document processing result with PDF badge and metadata.
+  static const documentResult = '/document-result';
+
+  // ── History ──────────────────────────────────────────────────────────────
+  /// History detail screen for reviewing a past processing result.
   static const historyDetail = '/history-detail';
 
+  // ── Preview ──────────────────────────────────────────────────────────────
+  /// Full-screen face preview with pinch-to-zoom and B&W toggle.
+  static const fullScreenPreview = '/full-screen-preview';
+
+  // ── Page definitions ─────────────────────────────────────────────────────
+
+  /// All [GetPage] entries for the application.
+  ///
+  /// Screens that have not yet been implemented use [PlaceholderScreen] so
+  /// that all routes resolve without errors during development.
   static final pages = <GetPage>[
     GetPage(
       name: home,
       page: () => const PlaceholderScreen(title: 'Home'),
+    ),
+    GetPage(
+      name: camera,
+      page: () => const PlaceholderScreen(title: 'Camera'),
+    ),
+    GetPage(
+      name: processing,
+      page: () => const PlaceholderScreen(title: 'Processing'),
+    ),
+    GetPage(
+      name: faceResult,
+      page: () => const PlaceholderScreen(title: 'Face Result'),
+    ),
+    GetPage(
+      name: documentResult,
+      page: () => const PlaceholderScreen(title: 'Document Result'),
+    ),
+    GetPage(
+      name: historyDetail,
+      page: () => const PlaceholderScreen(title: 'History Detail'),
+    ),
+    GetPage(
+      name: fullScreenPreview,
+      page: () => const PlaceholderScreen(title: 'Full Screen Preview'),
     ),
   ];
 }

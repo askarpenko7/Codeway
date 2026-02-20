@@ -82,6 +82,20 @@
   - `saveOriginal` copies file preserving extension; other save methods write Uint8List bytes
   - `deleteFiles` silently skips non-existent paths
 
+## DI & Routing (M2)
+- `InitialBinding`: `lib/core/bindings/initial_binding.dart` extends `Bindings`
+  - Registers `HistoryRepository` -> `HistoryRepositoryImpl` (lazy singleton)
+  - Registers `FileStorageService` (lazy singleton)
+  - Expects `Box<HistoryItemModel>` already in GetX DI (registered in main.dart)
+- `main.dart`: Hive adapters registered AFTER `Hive.initFlutter()`, box opened and put into GetX DI via `Get.put`
+  - Box name constant: `kHistoryBoxName = 'history'`
+  - Registration order: ProcessingTypeAdapter first, then HistoryItemModelAdapter
+- `app.dart`: `initialBinding: InitialBinding()` on `GetMaterialApp`
+- Route constants in `AppRoutes`: home `/`, camera `/camera`, processing `/processing`, faceResult `/face-result`, documentResult `/document-result`, historyDetail `/history-detail`, fullScreenPreview `/full-screen-preview`
+  - Capture modal is NOT a route (shown as bottom sheet from home)
+  - Old routes `/capture` and `/result` removed
+  - All pages currently use `PlaceholderScreen` -- will be replaced as features are built
+
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
 - M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
@@ -89,3 +103,4 @@
 - M2 Data Model: All 4 files created (enum, entity, model+adapters, mapper), `flutter analyze` clean
 - M2 Repository Pattern: Abstract interface + Hive impl created, `flutter analyze` clean
 - M2 File Storage: FilePaths expanded + FileStorageService created, `flutter analyze` clean
+- M2 DI & Routing: InitialBinding, main.dart Hive setup, app.dart binding, routes.dart all pages, `flutter analyze` clean

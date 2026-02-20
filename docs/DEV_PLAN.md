@@ -132,13 +132,13 @@
   - Acceptance: Each method copies/writes file to correct directory and returns absolute path; deleteFiles removes all listed files
 
 #### DI & Routing
-- [ ] Create `lib/core/bindings/initial_binding.dart` extending `Bindings` that registers `HistoryRepositoryImpl` and `FileStorageService` as lazy singletons via `Get.lazyPut`
+- [x] Create `lib/core/bindings/initial_binding.dart` extending `Bindings` that registers `HistoryRepositoryImpl` and `FileStorageService` as lazy singletons via `Get.lazyPut`
   - Acceptance: `Get.find<HistoryRepository>()` resolves after binding runs
-- [ ] Update `lib/main.dart` to register Hive type adapters for `HistoryItemModel` and `ProcessingType` before `Hive.initFlutter()`, then open history box
+- [x] Update `lib/main.dart` to register Hive type adapters for `HistoryItemModel` and `ProcessingType` before `Hive.initFlutter()`, then open history box
   - Acceptance: App starts without Hive adapter errors
-- [ ] Update `lib/app/app.dart` to set `initialBinding: InitialBinding()`
+- [x] Update `lib/app/app.dart` to set `initialBinding: InitialBinding()`
   - Acceptance: Core services are available via GetX DI at app start
-- [ ] Update `lib/app/routes.dart` to register all GetPage entries with proper bindings: home, capture (not a page -- modal from home), camera, processing, faceResult, documentResult, historyDetail, fullScreenPreview
+- [x] Update `lib/app/routes.dart` to register all GetPage entries with proper bindings: home, capture (not a page -- modal from home), camera, processing, faceResult, documentResult, historyDetail, fullScreenPreview
   - Acceptance: All named routes resolve without errors; each page has its own binding
 
 #### Permissions
