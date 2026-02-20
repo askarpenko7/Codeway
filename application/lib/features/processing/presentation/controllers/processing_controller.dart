@@ -88,7 +88,6 @@ class ProcessingController extends GetxController {
 
   @override
   void onClose() {
-    _contentDetector.dispose();
     _faceProcessingService.dispose();
     _documentProcessingService.dispose();
     super.onClose();

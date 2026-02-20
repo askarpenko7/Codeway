@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 
 import 'package:application/core/services/file_storage_service.dart';
+import 'package:application/core/utils/image_orientation.dart';
 import 'package:application/features/document_flow/data/services/contrast_enhancement_service.dart';
 import 'package:application/features/document_flow/data/services/edge_detection_service.dart';
 import 'package:application/features/document_flow/data/services/pdf_generation_service.dart';
@@ -101,8 +102,13 @@ class DocumentProcessingService {
     // -- Step 2: Detect edges from text blocks (0.15 -> 0.3) ------------------
     onProgress?.call(ProcessingStep.edgeDetecting, 0.2);
 
-    // We need image dimensions for edge detection clamping.
-    final originalBytes = await File(imagePath).readAsBytes();
+    // The text block bounding boxes from RecognizeTextUseCase are relative
+    // to the orientation-normalized image (EXIF rotation applied to pixel
+    // data). We must use the same normalized image for edge detection,
+    // perspective transform, and all subsequent pixel operations so that
+    // the coordinates match.
+    final normalizedPath = await ImageOrientation.normalize(imagePath);
+    final originalBytes = await File(normalizedPath).readAsBytes();
     final imageDimensions = await Isolate.run(
       () => _getImageDimensions(originalBytes),
     );

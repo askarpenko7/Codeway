@@ -18,7 +18,10 @@
       "Bash(flutter pub get:*)",
       "Bash(flutter pub:*)",
       "Bash(dart pub cache:*)",
-      "Bash(dart format:*)"
+      "Bash(dart format:*)",
+      "mcp__dart__read_package_uris",
+      "mcp__dart__resolve_workspace_symbol",
+      "WebSearch"
     ]
   }
 }

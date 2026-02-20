@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 
 import 'package:application/core/services/file_storage_service.dart';
+import 'package:application/core/utils/image_orientation.dart';
 import 'package:application/features/face_flow/domain/models/detected_face.dart';
 import 'package:application/features/face_flow/domain/usecases/detect_faces_usecase.dart';
 import 'package:application/features/history/domain/enums/processing_type.dart';
@@ -81,8 +82,13 @@ class FaceProcessingService {
 
     onProgress?.call(ProcessingStep.analyzing, 0.2);
 
-    // ── Load the original image bytes for isolate processing ─────────────
-    final originalBytes = await File(imagePath).readAsBytes();
+    // ── Load the normalized image bytes for isolate processing ───────────
+    // The face bounding boxes from DetectFacesUseCase are relative to the
+    // orientation-normalized image (EXIF rotation applied to pixel data).
+    // We must use the same normalized image for cropping and compositing
+    // so that the coordinates match.
+    final normalizedPath = await ImageOrientation.normalize(imagePath);
+    final originalBytes = await File(normalizedPath).readAsBytes();
 
     // ── Step 2: Crop face regions ─────────────────────────────────────────
     onProgress?.call(ProcessingStep.cropping, 0.3);

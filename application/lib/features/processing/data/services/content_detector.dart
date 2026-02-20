@@ -1,85 +1,91 @@
 import 'dart:io';
 
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-
+import 'package:application/core/utils/image_orientation.dart';
+import 'package:application/features/face_flow/domain/usecases/detect_faces_usecase.dart';
+import 'package:application/features/document_flow/domain/usecases/recognize_text_usecase.dart';
 import 'package:application/features/history/domain/enums/processing_type.dart';
 
 /// Service that determines the content type of an image by running
 /// ML Kit face detection and text recognition.
 ///
-/// Detection priority: faces take precedence over text. If both faces and
-/// text are found, [ProcessingType.face] is returned. If only text is found,
+/// Detection priority: faces take precedence over text. If faces are found,
+/// [ProcessingType.face] is returned immediately without running text
+/// recognition. If no faces are found but text is detected,
 /// [ProcessingType.document] is returned. If neither is found, the method
-/// defaults to [ProcessingType.document] so the user can still attempt
-/// document processing.
+/// defaults to [ProcessingType.document].
+///
+/// Reuses the shared [DetectFacesUseCase] and [RecognizeTextUseCase]
+/// instances to avoid creating duplicate ML Kit detectors (multiple
+/// active instances can cause silent failures on iOS).
 class ContentDetector {
   /// Creates a [ContentDetector].
   ///
-  /// Optionally accepts pre-configured [FaceDetector] and [TextRecognizer]
-  /// instances for testing. If omitted, default instances are created.
+  /// Accepts the shared use case instances that are also used by the
+  /// face and document processing pipelines.
   ContentDetector({
-    FaceDetector? faceDetector,
-    TextRecognizer? textRecognizer,
-  })  : _faceDetector = faceDetector ??
-            FaceDetector(
-              options: FaceDetectorOptions(
-                enableLandmarks: false,
-                enableContours: false,
-                enableClassification: false,
-                enableTracking: false,
-                performanceMode: FaceDetectorMode.fast,
-              ),
-            ),
-        _textRecognizer = textRecognizer ?? TextRecognizer();
+    required DetectFacesUseCase detectFacesUseCase,
+    required RecognizeTextUseCase recognizeTextUseCase,
+  })  : _detectFaces = detectFacesUseCase,
+        _recognizeText = recognizeTextUseCase;
 
-  final FaceDetector _faceDetector;
-  final TextRecognizer _textRecognizer;
+  final DetectFacesUseCase _detectFaces;
+  final RecognizeTextUseCase _recognizeText;
 
   /// Analyses the image at [imagePath] and returns the detected content type.
   ///
-  /// Runs face detection and text recognition concurrently for performance.
-  /// Returns [ProcessingType.face] if at least one face is detected (even if
-  /// text is also present). Returns [ProcessingType.document] if text is found
-  /// but no faces. Defaults to [ProcessingType.document] if neither is found.
+  /// Runs face detection first (priority). If faces are found, returns
+  /// [ProcessingType.face] immediately. Otherwise runs text recognition
+  /// and returns [ProcessingType.document] if text is found.
+  ///
+  /// Detections are run sequentially (not concurrently) because ML Kit on
+  /// iOS can produce unreliable results when two detectors process the same
+  /// image at the same time.
   ///
   /// Throws if the image file does not exist.
   Future<ProcessingType> detect(String imagePath) async {
-    final file = File(imagePath);
-    if (!await file.exists()) {
-      throw ArgumentError('Image file does not exist: $imagePath');
-    }
+    // TODO(debug): Remove debug logging before release.
+    final fileSize = await File(imagePath).length();
+    ImageOrientation.debugLog(
+      '[ContentDetector] detect() called with: $imagePath '
+      '($fileSize bytes)',
+    );
 
-    final inputImage = InputImage.fromFilePath(imagePath);
+    // Run face detection first — faces take priority.
+    final faces = await _detectFaces(imagePath);
 
-    // Run both detections concurrently for better performance.
-    final results = await Future.wait([
-      _faceDetector.processImage(inputImage),
-      _textRecognizer.processImage(inputImage),
-    ]);
+    // TODO(debug): Remove debug logging before release.
+    ImageOrientation.debugLog(
+      '[ContentDetector] Face detection result: ${faces.length} face(s)',
+    );
 
-    final faces = results[0] as List<Face>;
-    final recognizedText = results[1] as RecognizedText;
-
-    // Faces take priority over text when both are detected.
     if (faces.isNotEmpty) {
+      ImageOrientation.debugLog(
+        '[ContentDetector] -> ProcessingType.face',
+      );
       return ProcessingType.face;
     }
 
+    // No faces found — try text recognition.
+    final recognizedText = await _recognizeText(imagePath);
+
+    // TODO(debug): Remove debug logging before release.
+    ImageOrientation.debugLog(
+      '[ContentDetector] Text recognition result: '
+      '${recognizedText.text.length} chars, '
+      '${recognizedText.blocks.length} blocks',
+    );
+
     if (recognizedText.text.trim().isNotEmpty) {
+      ImageOrientation.debugLog(
+        '[ContentDetector] -> ProcessingType.document',
+      );
       return ProcessingType.document;
     }
 
     // Default to document pipeline when nothing specific is detected.
+    ImageOrientation.debugLog(
+      '[ContentDetector] -> ProcessingType.document (default, nothing detected)',
+    );
     return ProcessingType.document;
-  }
-
-  /// Releases the resources held by the underlying ML Kit detectors.
-  ///
-  /// Call this when the detector is no longer needed (e.g. when the
-  /// processing controller is disposed).
-  Future<void> dispose() async {
-    await _faceDetector.close();
-    await _textRecognizer.close();
   }
 }

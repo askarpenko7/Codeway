@@ -176,37 +176,16 @@
   - No-permission state: back button, centered AppStateIcon.muted (no_photography_outlined), title "Camera Access Required", description, Open Settings + Use Gallery Instead buttons, maxWidth 260
 - Routes: `/camera` now uses `CameraScreen` + `CameraBinding` (not placeholder)
 
-## Completed Tasks
-- M1 Tokens: All 6 token files created and passing analysis
-- M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
-- M1 Widgets: All 13 reusable widgets + 2 barrel exports created, `flutter analyze` clean
-- M2 Data Model: All 4 files created (enum, entity, model+adapters, mapper), `flutter analyze` clean
-- M2 Repository Pattern: Abstract interface + Hive impl created, `flutter analyze` clean
-- M2 File Storage: FilePaths expanded + FileStorageService created, `flutter analyze` clean
-- M2 DI & Routing: InitialBinding, main.dart Hive setup, app.dart binding, routes.dart all pages, `flutter analyze` clean
-- M2 Permissions: PermissionService + permission_handler dep + iOS Podfile macros, `flutter analyze` clean
-- M2 COMPLETE: All tasks and verification checkboxes done
-- M3 Home Screen: All 5 tasks done (controller, binding, screen, swipe-delete, confirmation sheet), `flutter analyze` clean
-- M3 History Detail: All 6 tasks done (controller, binding, screen, Open PDF, Share, Save), `flutter analyze` clean
-- M3 COMPLETE: All tasks and verification checkboxes done
-- M4 Camera Screen: All 6 tasks done (controller, binding, screen, permission state, shutter, gallery thumbnail), `flutter analyze` clean
-- M4 Verification: All 5 checkboxes done
-- M4 COMPLETE: All tasks and verification checkboxes done
-- M5 Content Detection: All 3 tasks done (ProcessingStep enum, ProcessingResult model, ContentDetector service), `flutter analyze` clean
-- M5 Processing Controller: 2 tasks done (ProcessingController + ProcessingBinding), routes.dart wired, `flutter analyze` clean
-- M5 Processing Screen UI: All 5 tasks done (screen, cancel, error, no-faces, no-text states), `flutter analyze` clean
-- M5 Verification: All 5 checkboxes done
-- M5 COMPLETE: All tasks and verification checkboxes done
-- M6 Domain Layer: DetectedFace model + DetectFacesUseCase created, `flutter analyze` clean
-- M6 Data/Service Layer: FaceProcessingService (full pipeline with isolates), wired into ProcessingController + ProcessingBinding, `flutter analyze` clean
-- M6 Verification: All 5 checkboxes done
-- M6 COMPLETE: All tasks and verification checkboxes done
-- M7 Domain Layer: DetectedDocument model + RecognizeTextUseCase created, `flutter analyze` clean
-- M7 Data/Service Layer: All 5 services + controller/binding wiring done, `flutter analyze` clean
-- M7 Verification: All 5 checkboxes done
-- M7 COMPLETE: All tasks and verification checkboxes done
-- M8 Before/After Slider Widget: Created, added to barrel export, `flutter analyze` clean
-- M8 Face Result Screen: All 4 tasks done (controller, binding, screen, Done button), routes.dart wired, `flutter analyze` clean
+## EXIF Orientation / ML Kit Bug (CRITICAL - FIXED TWICE)
+- `InputImage.fromFilePath` does NOT reliably handle EXIF orientation for ML Kit face detection on iOS
+- Fix: `ImageOrientation` utility (`lib/core/utils/image_orientation.dart`) reads raw EXIF via `img.decodeJpgExif()`, then decodes+re-encodes if non-trivial orientation found
+- CRITICAL: `image` pkg v4 auto-bakes EXIF orientation during JPEG decode AND clears the tag. NEVER check `decoded.exif.imageIfd.hasOrientation` after `decodeImage()` -- always false. Use `decodeJpgExif(rawBytes)` on the original file bytes instead.
+- Applied in: `DetectFacesUseCase`, `RecognizeTextUseCase`, `FaceProcessingService`, `DocumentProcessingService`
+- All downstream pixel ops MUST use normalized image (bounding box coordinates match normalized dims)
+- See `debugging.md` for full analysis of both rounds of fixes
+
+## Completed Milestones
+- M1-M8 ALL COMPLETE (all tasks and verification checkboxes done)
 
 ## Before/After Slider Widget (M8)
 - `BeforeAfterSlider`: `lib/design_system/widgets/before_after_slider.dart`
@@ -238,6 +217,22 @@
   - Delete: confirmation bottom sheet, `Get.offAllNamed(AppRoutes.home)` + post-frame snackbar
   - Not-found state: AppStateIcon.error + "Result not found" + "Go Back" button
 - ProcessingController passes `ProcessingResult` as route arguments via `Get.offNamed`
+
+## Full-Screen Face Preview (M8)
+- `PreviewController`: `lib/features/face_flow/presentation/controllers/preview_controller.dart`
+  - No DI deps -- reads `Get.arguments` map with `inputPath`/`outputPath` keys
+  - `RxBool isBwEnabled`, `RxDouble zoomScale`, `RxBool isZooming`
+  - `toggleBw()`, `currentImagePath` getter, `shareImage()`, `saveToGallery()`
+- `PreviewBinding`: `lib/features/face_flow/presentation/bindings/preview_binding.dart`
+  - Simple `Get.lazyPut<PreviewController>`
+- `FullScreenPreviewScreen`: `lib/features/face_flow/presentation/screens/full_screen_preview.dart`
+  - Background: #0A0A10, InteractiveViewer with TransformationController
+  - `_ZoomableImage` StatefulWidget (owns TransformationController, reports scale to controller)
+  - Top overlay: back + share + save icon buttons, previewTopOverlay gradient
+  - Bottom overlay: "B&W Filter" label + custom _BwToggle, previewBottomOverlay gradient
+  - _BwToggle: 48x28 track, 22px knob, AnimatedContainer + AnimatedPositioned
+  - Zoom indicator pill: shown when isZooming, displays "N.Nx" text
+  - Overlays fade to 0.3 opacity when zoomed
 
 ## Document Flow (M7) Details
 - See `m7-document-flow.md` for service details

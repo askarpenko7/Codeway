@@ -393,13 +393,13 @@
   - Acceptance: Tapping Done saves item and returns to home; item appears in history list
 
 #### Full-Screen Face Preview
-- [ ] Create `lib/features/face_flow/presentation/controllers/preview_controller.dart` with: `RxBool isBwEnabled` (toggle state), image paths for original and processed
+- [x] Create `lib/features/face_flow/presentation/controllers/preview_controller.dart` with: `RxBool isBwEnabled` (toggle state), image paths for original and processed
   - Acceptance: Controller manages B&W toggle state
-- [ ] Create `lib/features/face_flow/presentation/screens/full_screen_preview.dart` matching v6: dark background (#0A0A10), image displayed with `InteractiveViewer` for pinch-to-zoom, top overlay bar (back button left, share + save icon buttons right) with gradient, bottom overlay bar with "B&W Filter" toggle switch, zoom level indicator ("2.0x" pill) shown during zoom
+- [x] Create `lib/features/face_flow/presentation/screens/full_screen_preview.dart` matching v6: dark background (#0A0A10), image displayed with `InteractiveViewer` for pinch-to-zoom, top overlay bar (back button left, share + save icon buttons right) with gradient, bottom overlay bar with "B&W Filter" toggle switch, zoom level indicator ("2.0x" pill) shown during zoom
   - Acceptance: Screen shows image full-screen; pinch-to-zoom works; B&W toggle switches between original and processed images
-- [ ] Implement B&W toggle matching v6: toggle track (48x28px), knob slides left/right; off = surfaceContainer track, on = primary track; toggling swaps displayed image between original and processed
+- [x] Implement B&W toggle matching v6: toggle track (48x28px), knob slides left/right; off = surfaceContainer track, on = primary track; toggling swaps displayed image between original and processed
   - Acceptance: Toggle animation matches v6; image swaps between color and B&W
-- [ ] Wire expand icon on BeforeAfterSlider to navigate to full-screen preview
+- [x] Wire expand icon on BeforeAfterSlider to navigate to full-screen preview
   - Acceptance: Tapping expand icon opens full-screen preview with correct images
 
 #### Document Result Screen
@@ -413,7 +413,7 @@
 ### Verification
 - [ ] Before/After slider is draggable and clips images correctly
 - [ ] Face Result screen displays with all elements matching v6
-- [ ] Full-screen preview supports pinch-to-zoom and B&W toggle
+- [x] Full-screen preview supports pinch-to-zoom and B&W toggle
 - [ ] Document Result screen displays PDF metadata correctly
 - [ ] "Done" button saves to history; "Open PDF" opens external viewer
 - [ ] Share/Save/Delete actions work from both result screens

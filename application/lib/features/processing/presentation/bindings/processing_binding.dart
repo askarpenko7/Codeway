@@ -21,11 +21,6 @@ import 'package:application/features/processing/presentation/controllers/process
 class ProcessingBinding extends Bindings {
   @override
   void dependencies() {
-    // -- Shared ---------------------------------------------------------------
-    Get.lazyPut<ContentDetector>(
-      () => ContentDetector(),
-    );
-
     // -- Face pipeline --------------------------------------------------------
     Get.lazyPut<DetectFacesUseCase>(
       () => DetectFacesUseCase(),
@@ -69,6 +64,14 @@ class ProcessingBinding extends Bindings {
         contrastEnhancementService: Get.find<ContrastEnhancementService>(),
         pdfGenerationService: Get.find<PdfGenerationService>(),
         fileStorageService: Get.find<FileStorageService>(),
+      ),
+    );
+
+    // -- Shared ---------------------------------------------------------------
+    Get.lazyPut<ContentDetector>(
+      () => ContentDetector(
+        detectFacesUseCase: Get.find<DetectFacesUseCase>(),
+        recognizeTextUseCase: Get.find<RecognizeTextUseCase>(),
       ),
     );
 

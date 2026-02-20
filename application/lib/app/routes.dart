@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import 'package:application/features/capture/presentation/bindings/camera_binding.dart';
 import 'package:application/features/capture/presentation/screens/camera_screen.dart';
 import 'package:application/features/face_flow/presentation/bindings/face_result_binding.dart';
+import 'package:application/features/face_flow/presentation/bindings/preview_binding.dart';
 import 'package:application/features/face_flow/presentation/screens/face_result_screen.dart';
+import 'package:application/features/face_flow/presentation/screens/full_screen_preview.dart';
 import 'package:application/features/history/presentation/bindings/history_detail_binding.dart';
 import 'package:application/features/history/presentation/bindings/home_binding.dart';
 import 'package:application/features/history/presentation/screens/history_detail_screen.dart';
@@ -83,7 +85,8 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: fullScreenPreview,
-      page: () => const PlaceholderScreen(title: 'Full Screen Preview'),
+      page: () => const FullScreenPreviewScreen(),
+      binding: PreviewBinding(),
     ),
   ];
 }
