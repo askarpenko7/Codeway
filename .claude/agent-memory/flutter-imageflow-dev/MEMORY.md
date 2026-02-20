@@ -193,6 +193,7 @@
 - M4 Verification: All 5 checkboxes done
 - M4 COMPLETE: All tasks and verification checkboxes done
 - M5 Content Detection: All 3 tasks done (ProcessingStep enum, ProcessingResult model, ContentDetector service), `flutter analyze` clean
+- M5 Processing Controller: 2 tasks done (ProcessingController + ProcessingBinding), routes.dart wired, `flutter analyze` clean
 
 ## Processing Feature (M5)
 - `ProcessingStep` enum: `lib/features/processing/domain/models/processing_step.dart`
@@ -210,3 +211,16 @@
   - Priority: faces > text > default document
   - `dispose()` closes both ML Kit detectors
   - Uses InputImage.fromFilePath (not fromFile)
+- `ProcessingController`: `lib/features/processing/presentation/controllers/processing_controller.dart`
+  - Constructor takes `ContentDetector` (injected via binding)
+  - Reactive state: currentStep (Rx<ProcessingStep>), progress (RxDouble 0-1), isCancelled, hasError, errorMessage, errorType, detectedType (Rx<ProcessingType?>)
+  - `imagePath` from `Get.arguments` (String) in `onInit()`
+  - `start()` runs detection, updates progress, navigates to result route on success
+  - Error types: "no_faces", "no_text", "generic"
+  - `retryAsDocument()` / `retryAsFace()` use `_forcedType` to skip detection
+  - `cancel()` sets isCancelled and navigates home with `Get.offAllNamed`
+  - `pickAnotherImage()` uses `Get.back()`
+  - Disposes ContentDetector in `onClose()`
+- `ProcessingBinding`: `lib/features/processing/presentation/bindings/processing_binding.dart`
+  - Registers ContentDetector then ProcessingController (both lazyPut)
+  - Routes.dart wired: processing route has ProcessingBinding (still placeholder screen)

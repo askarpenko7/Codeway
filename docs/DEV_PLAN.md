@@ -259,9 +259,9 @@
   - Acceptance: Given an image with a face, returns `ProcessingType.face`; given a document image, returns `ProcessingType.document`
 
 #### Processing Controller
-- [ ] Create `lib/features/processing/presentation/controllers/processing_controller.dart` extending `GetxController` with: `Rx<ProcessingStep> currentStep`, `RxDouble progress` (0.0-1.0), `RxBool isCancelled`, `RxBool hasError`, `Rx<String> errorMessage`, `RxString errorType` (for distinguishing "no faces" vs "no text" vs generic error); `start(String imagePath)` method that: detects content type, runs appropriate pipeline, updates progress at each step, navigates to result screen on completion
+- [x] Create `lib/features/processing/presentation/controllers/processing_controller.dart` extending `GetxController` with: `Rx<ProcessingStep> currentStep`, `RxDouble progress` (0.0-1.0), `RxBool isCancelled`, `RxBool hasError`, `Rx<String> errorMessage`, `RxString errorType` (for distinguishing "no faces" vs "no text" vs generic error); `start(String imagePath)` method that: detects content type, runs appropriate pipeline, updates progress at each step, navigates to result screen on completion
   - Acceptance: Controller drives the processing flow with observable progress updates
-- [ ] Create `lib/features/processing/presentation/bindings/processing_binding.dart`
+- [x] Create `lib/features/processing/presentation/bindings/processing_binding.dart`
   - Acceptance: Binding registers controller
 
 #### Processing Screen UI
