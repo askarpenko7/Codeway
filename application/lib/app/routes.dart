@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
 
+import 'package:application/features/capture/presentation/bindings/camera_binding.dart';
+import 'package:application/features/capture/presentation/screens/camera_screen.dart';
 import 'package:application/features/history/presentation/bindings/history_detail_binding.dart';
 import 'package:application/features/history/presentation/bindings/home_binding.dart';
 import 'package:application/features/history/presentation/screens/history_detail_screen.dart';
@@ -53,7 +55,8 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: camera,
-      page: () => const PlaceholderScreen(title: 'Camera'),
+      page: () => const CameraScreen(),
+      binding: CameraBinding(),
     ),
     GetPage(
       name: processing,

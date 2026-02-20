@@ -18,14 +18,17 @@ class InitialBinding extends Bindings {
   void dependencies() {
     Get.lazyPut<HistoryRepository>(
       () => HistoryRepositoryImpl(Get.find<Box<HistoryItemModel>>()),
+      fenix: true,
     );
 
     Get.lazyPut<FileStorageService>(
       () => FileStorageService(),
+      fenix: true,
     );
 
     Get.lazyPut<PermissionService>(
       () => PermissionService(),
+      fenix: true,
     );
   }
 }

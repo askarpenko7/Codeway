@@ -218,27 +218,27 @@
   - Acceptance: FAB opens modal; Gallery option opens system picker and navigates to processing on selection
 
 #### Camera Screen
-- [ ] Create `lib/features/capture/presentation/controllers/camera_controller.dart` (name: `AppCameraController` to avoid conflict with Flutter's CameraController) extending `GetxController` with: camera initialization, `RxBool isFlashOn`, `RxBool isFrontCamera`, `takePicture()` returning file path, `toggleFlash()`, `flipCamera()`, `dispose()` cleanup
+- [x] Create `lib/features/capture/presentation/controllers/camera_controller.dart` (name: `AppCameraController` to avoid conflict with Flutter's CameraController) extending `GetxController` with: camera initialization, `RxBool isFlashOn`, `RxBool isFrontCamera`, `takePicture()` returning file path, `toggleFlash()`, `flipCamera()`, `dispose()` cleanup
   - Acceptance: Camera preview initializes on controller init; flash and flip toggle work
-- [ ] Create `lib/features/capture/presentation/bindings/camera_binding.dart`
+- [x] Create `lib/features/capture/presentation/bindings/camera_binding.dart`
   - Acceptance: Binding registers camera controller
-- [ ] Create `lib/features/capture/presentation/screens/camera_screen.dart` with: edge-to-edge camera preview (CameraPreview widget), top overlay bar (back button left, flash toggle right), bottom overlay bar (gallery preview thumbnail left, shutter button center, camera flip button right); dark gradient overlays matching v6
+- [x] Create `lib/features/capture/presentation/screens/camera_screen.dart` with: edge-to-edge camera preview (CameraPreview widget), top overlay bar (back button left, flash toggle right), bottom overlay bar (gallery preview thumbnail left, shutter button center, camera flip button right); dark gradient overlays matching v6
   - Acceptance: Screen matches v6 "Camera" design with all controls functional
-- [ ] Implement camera permission check on screen init: if denied, show "Camera Access Required" state matching v6 (state icon, "Camera Access Required" title, description, "Open Settings" primary button, "Use Gallery Instead" secondary button)
+- [x] Implement camera permission check on screen init: if denied, show "Camera Access Required" state matching v6 (state icon, "Camera Access Required" title, description, "Open Settings" primary button, "Use Gallery Instead" secondary button)
   - Acceptance: No-permission state renders matching v6; "Open Settings" opens app settings; "Use Gallery Instead" opens gallery picker
-- [ ] Implement shutter button: takes picture, saves to temp file, navigates to processing screen with image path argument
+- [x] Implement shutter button: takes picture, saves to temp file, navigates to processing screen with image path argument
   - Acceptance: Tapping shutter captures photo and navigates to processing
-- [ ] Implement gallery preview thumbnail in camera bottom bar: shows most recent photo from gallery (or placeholder icon if none); tapping opens gallery picker
+- [x] Implement gallery preview thumbnail in camera bottom bar: shows most recent photo from gallery (or placeholder icon if none); tapping opens gallery picker
   - Acceptance: Thumbnail shows latest gallery image; tap opens picker
 
 > Assumption: The gallery preview thumbnail in the camera bottom bar will show a placeholder icon rather than the actual latest gallery photo, since accessing gallery thumbnails requires additional permissions and complexity. This can be enhanced later.
 
 ### Verification
-- [ ] Camera preview displays full-screen with correct overlay layout
-- [ ] Flash toggle, camera flip, and shutter all function correctly
-- [ ] Gallery picker returns image path and navigates to processing
-- [ ] Permission-denied state shows with recovery options
-- [ ] Camera resources properly disposed when leaving screen
+- [x] Camera preview displays full-screen with correct overlay layout
+- [x] Flash toggle, camera flip, and shutter all function correctly
+- [x] Gallery picker returns image path and navigates to processing
+- [x] Permission-denied state shows with recovery options
+- [x] Camera resources properly disposed when leaving screen
 
 ---
 
