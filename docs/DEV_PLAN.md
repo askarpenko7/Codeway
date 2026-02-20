@@ -294,9 +294,9 @@
 ### Tasks
 
 #### Domain Layer
-- [ ] Create `lib/features/face_flow/domain/models/detected_face.dart` with fields: `Rect boundingBox`, `double confidence`
+- [x] Create `lib/features/face_flow/domain/models/detected_face.dart` with fields: `Rect boundingBox`, `double confidence`
   - Acceptance: Model compiles; can hold face detection results
-- [ ] Create `lib/features/face_flow/domain/usecases/detect_faces_usecase.dart` with method `Future<List<DetectedFace>> call(String imagePath)` that uses ML Kit `FaceDetector` to find faces and returns bounding rectangles
+- [x] Create `lib/features/face_flow/domain/usecases/detect_faces_usecase.dart` with method `Future<List<DetectedFace>> call(String imagePath)` that uses ML Kit `FaceDetector` to find faces and returns bounding rectangles
   - Acceptance: Given an image with faces, returns non-empty list of `DetectedFace` with valid bounding boxes
 
 #### Data/Service Layer
