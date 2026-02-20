@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
@@ -89,6 +90,7 @@ class FaceResultScreen extends GetView<FaceResultController> {
             label: 'Delete Permanently',
             isDanger: true,
             onPressed: () async {
+              HapticFeedback.heavyImpact();
               Navigator.of(context).pop();
               final success = await controller.deleteItem();
               Get.offAllNamed(AppRoutes.home);
@@ -215,22 +217,24 @@ class _FaceResultLayout extends StatelessWidget {
                 ],
 
                 // Before/After slider (tap image or expand button for
-                // full-screen preview)
-                GestureDetector(
-                  onTap: onExpand,
-                  child: BeforeAfterSlider(
-                    beforeImagePath: inputPath,
-                    afterImagePath: outputPath,
-                    onExpandTap: onExpand,
+                // full-screen preview). Expanded so it fills available
+                // vertical space and tall images don't overflow.
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onExpand,
+                    child: BeforeAfterSlider(
+                      beforeImagePath: inputPath,
+                      afterImagePath: outputPath,
+                      onExpandTap: onExpand,
+                    ),
                   ),
                 ),
 
                 // Action bar
                 _buildActionBar(),
 
-                // Spacer + Done button for new results only
+                // Done button for new results only
                 if (!isSaved) ...[
-                  const Spacer(),
                   AppPrimaryButton(label: 'Done', onPressed: onDone),
                   const SizedBox(height: AppSpacing.lg),
                 ],

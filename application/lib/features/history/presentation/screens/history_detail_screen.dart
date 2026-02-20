@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
@@ -79,7 +80,6 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
       arguments: <String, dynamic>{
         'inputPath': item.inputImagePath,
         'outputPath': displayPath,
-        'hideToggle': true,
       },
     );
   }
@@ -117,6 +117,7 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
             label: 'Delete Permanently',
             isDanger: true,
             onPressed: () async {
+              HapticFeedback.heavyImpact();
               Navigator.of(context).pop();
               final success = await controller.deleteItem();
               Get.offAllNamed(AppRoutes.home);
@@ -231,14 +232,19 @@ class _FaceDetailLayout extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Before/after slider with auto aspect-ratio detection.
-                // Tap image or expand button for full-screen preview.
-                GestureDetector(
-                  onTap: onExpand,
-                  child: BeforeAfterSlider(
-                    beforeImagePath: item.inputImagePath,
-                    afterImagePath: displayPath,
-                    onExpandTap: onExpand,
+                // Before/after slider. Expanded so it fills available
+                // vertical space and tall images don't overflow.
+                Expanded(
+                  child: Hero(
+                    tag: 'history-thumbnail-${item.id}',
+                    child: GestureDetector(
+                      onTap: onExpand,
+                      child: BeforeAfterSlider(
+                        beforeImagePath: item.inputImagePath,
+                        afterImagePath: displayPath,
+                        onExpandTap: onExpand,
+                      ),
+                    ),
                   ),
                 ),
 
@@ -338,10 +344,13 @@ class _DocumentDetailLayout extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 // Document preview with expand button (opens PDF)
-                _DocumentThumbnailWithExpand(
-                  outputPath: displayPath,
-                  hasPdf: item.pdfPath != null,
-                  onOpenPdf: onOpenPdf,
+                Hero(
+                  tag: 'history-thumbnail-${item.id}',
+                  child: _DocumentThumbnailWithExpand(
+                    outputPath: displayPath,
+                    hasPdf: item.pdfPath != null,
+                    onOpenPdf: onOpenPdf,
+                  ),
                 ),
 
                 // Document title + metadata (centered)

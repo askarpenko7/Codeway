@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -125,7 +126,10 @@ class HomeScreen extends GetView<HomeController> {
           AppSecondaryButton(
             label: 'Delete Permanently',
             isDanger: true,
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () {
+              HapticFeedback.heavyImpact();
+              Navigator.of(context).pop(true);
+            },
           ),
           const SizedBox(height: 10),
           AppSecondaryButton(
@@ -233,6 +237,7 @@ class _HistoryList extends StatelessWidget {
           title: item.title,
           date: _formatDate(item.createdAt),
           thumbnailPath: item.thumbnailPath,
+          heroTag: 'history-thumbnail-${item.id}',
           onTap: () => onItemTap(item),
           confirmDismiss: () => onConfirmDismiss(item),
         );

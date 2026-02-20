@@ -22,7 +22,8 @@
       "mcp__dart__read_package_uris",
       "mcp__dart__resolve_workspace_symbol",
       "WebSearch",
-      "mcp__dart__run_tests"
+      "mcp__dart__run_tests",
+      "Bash(dart analyze:*)"
     ]
   }
 }

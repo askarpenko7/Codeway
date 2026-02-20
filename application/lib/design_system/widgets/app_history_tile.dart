@@ -19,6 +19,7 @@ class AppHistoryTile extends StatelessWidget {
     required this.title,
     required this.date,
     this.thumbnailPath,
+    this.heroTag,
     this.onTap,
     this.confirmDismiss,
     super.key,
@@ -32,6 +33,9 @@ class AppHistoryTile extends StatelessWidget {
 
   /// Optional file path for the thumbnail image.
   final String? thumbnailPath;
+
+  /// Optional hero tag for shared-element transition to the detail screen.
+  final String? heroTag;
 
   /// Called when the tile is tapped.
   final VoidCallback? onTap;
@@ -58,10 +62,7 @@ class AppHistoryTile extends StatelessWidget {
         child: Row(
           children: [
             // Thumbnail
-            ClipRRect(
-              borderRadius: AppRadii.xs,
-              child: SizedBox(width: 48, height: 48, child: _buildThumbnail()),
-            ),
+            _buildHeroThumbnail(),
             const SizedBox(width: AppSpacing.md),
             // Title + date
             Expanded(
@@ -112,6 +113,17 @@ class AppHistoryTile extends StatelessWidget {
       ),
       child: tile,
     );
+  }
+
+  Widget _buildHeroThumbnail() {
+    final thumbnail = ClipRRect(
+      borderRadius: AppRadii.xs,
+      child: SizedBox(width: 48, height: 48, child: _buildThumbnail()),
+    );
+    if (heroTag != null) {
+      return Hero(tag: heroTag!, child: thumbnail);
+    }
+    return thumbnail;
   }
 
   Widget _buildThumbnail() {

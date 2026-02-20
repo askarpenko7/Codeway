@@ -148,7 +148,7 @@ class AppCameraController extends GetxController {
   Future<void> _disposeCamera() async {
     // Stop image stream before disposing the camera.
     await _stopImageStream();
-    detectedFaces.clear();
+    detectedFaces.value = <Rect>[];
 
     isInitialized.value = false;
 
@@ -278,7 +278,7 @@ class AppCameraController extends GetxController {
     try {
       // Stop image stream before capture (camera plugin requirement).
       await _stopImageStream();
-      detectedFaces.clear();
+      detectedFaces.value = <Rect>[];
 
       // Ensure flash mode is set before capture (torch vs auto/off).
       await _cameraController!.setFlashMode(

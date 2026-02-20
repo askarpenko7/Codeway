@@ -25,6 +25,10 @@ Future<T?> showAppBottomSheet<T>(
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
     barrierColor: Colors.black54,
+    sheetAnimationStyle: AnimationStyle(
+      duration: const Duration(milliseconds: 400),
+      reverseDuration: const Duration(milliseconds: 250),
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.only(
         topLeft: Radius.circular(AppRadii.lgValue),

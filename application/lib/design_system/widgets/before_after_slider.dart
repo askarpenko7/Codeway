@@ -32,7 +32,6 @@ class BeforeAfterSlider extends StatefulWidget {
     required this.beforeImagePath,
     required this.afterImagePath,
     this.onExpandTap,
-    this.aspectRatio,
     this.initialPosition = 0.55,
     super.key,
   });
@@ -46,13 +45,6 @@ class BeforeAfterSlider extends StatefulWidget {
   /// Called when the expand icon button in the bottom-right corner is tapped.
   final VoidCallback? onExpandTap;
 
-  /// Aspect ratio (width / height) of the container.
-  ///
-  /// When `null`, the widget reads the dimensions of [beforeImagePath] and
-  /// uses its native aspect ratio. Falls back to 3:4 while loading or on
-  /// error.
-  final double? aspectRatio;
-
   /// Initial slider position from 0.0 (fully left) to 1.0 (fully right).
   /// Defaults to 0.55, matching the Figma design.
   final double initialPosition;
@@ -63,22 +55,21 @@ class BeforeAfterSlider extends StatefulWidget {
 
 class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
   late double _sliderPosition;
-  double? _resolvedAspectRatio;
+
+  /// The image aspect ratio (width / height), resolved asynchronously.
+  double? _imageAspectRatio;
 
   @override
   void initState() {
     super.initState();
     _sliderPosition = widget.initialPosition.clamp(0.0, 1.0);
-    if (widget.aspectRatio == null) {
-      _resolveImageAspectRatio();
-    }
+    _resolveImageAspectRatio();
   }
 
   @override
   void didUpdateWidget(BeforeAfterSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.aspectRatio == null &&
-        oldWidget.beforeImagePath != widget.beforeImagePath) {
+    if (oldWidget.beforeImagePath != widget.beforeImagePath) {
       _resolveImageAspectRatio();
     }
   }
@@ -92,7 +83,7 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
     final image = frame.image;
     if (mounted) {
       setState(() {
-        _resolvedAspectRatio = image.width / image.height;
+        _imageAspectRatio = image.width / image.height;
       });
     }
     image.dispose();
@@ -110,28 +101,50 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
 
   @override
   Widget build(BuildContext context) {
-    final ratio = widget.aspectRatio ?? _resolvedAspectRatio ?? 3 / 4;
-    return AspectRatio(
-      aspectRatio: ratio,
-      child: ClipRRect(
-        borderRadius: AppRadii.md,
-        child: Container(
-          color: AppColors.surface,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final maxWidth = constraints.maxWidth;
-              final sliderX = maxWidth * _sliderPosition;
+    // While the image dimensions are being resolved, render an empty
+    // placeholder so there is no visible flash of a wrong aspect ratio.
+    if (_imageAspectRatio == null) return const SizedBox.shrink();
 
-              return GestureDetector(
+    // Use LayoutBuilder to compute the exact image display size within
+    // the available space (contain-fit logic), then size the container to
+    // match the photo dimensions exactly — no background visible.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth;
+        final maxH = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : maxW / _imageAspectRatio!;
+
+        // Contain-fit: pick the dimension that fits, compute the other.
+        double displayW, displayH;
+        if (maxW / maxH > _imageAspectRatio!) {
+          // Available space is wider than image — height-limited.
+          displayH = maxH;
+          displayW = maxH * _imageAspectRatio!;
+        } else {
+          // Available space is taller than image — width-limited.
+          displayW = maxW;
+          displayH = maxW / _imageAspectRatio!;
+        }
+
+        final sliderX = displayW * _sliderPosition;
+
+        return Center(
+          child: ClipRRect(
+            borderRadius: AppRadii.md,
+            child: SizedBox(
+              width: displayW,
+              height: displayH,
+              child: GestureDetector(
                 onHorizontalDragUpdate: (details) =>
-                    _onHorizontalDragUpdate(details, maxWidth),
+                    _onHorizontalDragUpdate(details, displayW),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // ── Before (original) layer -- fills entire area ──
+                    // ── Before (original) layer ──
                     _ImageLayer(imagePath: widget.beforeImagePath),
 
-                    // ── After (processed) layer -- clipped from left to slider ──
+                    // ── After (processed) layer -- clipped to slider ──
                     ClipRect(
                       clipper: _LeftClipClipper(sliderX),
                       child: _ImageLayer(imagePath: widget.afterImagePath),
@@ -149,7 +162,7 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
                     // ── Drag handle (36px circle, centered on line) ──
                     Positioned(
                       left: sliderX - _handleSize / 2,
-                      top: (constraints.maxHeight - _handleSize) / 2,
+                      top: (displayH - _handleSize) / 2,
                       child: const _SliderHandle(),
                     ),
 
@@ -162,11 +175,11 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
                       ),
                   ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -179,7 +192,10 @@ const double _expandSize = 36;
 
 // ── Private widgets ─────────────────────────────────────────────────────────
 
-/// Full-bleed image layer loaded from a file path.
+/// Image layer loaded from a file path using [BoxFit.contain].
+///
+/// The image is centered within the available area; any remaining space
+/// shows the parent's [AppColors.surfaceContainer] background.
 class _ImageLayer extends StatelessWidget {
   const _ImageLayer({required this.imagePath});
 
@@ -189,7 +205,7 @@ class _ImageLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.file(
       File(imagePath),
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (_, _, _) => const ColoredBox(

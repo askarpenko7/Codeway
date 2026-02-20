@@ -81,11 +81,15 @@ class _ProcessingState extends GetView<ProcessingController> {
             ),
             const SizedBox(height: 14),
 
-            // Step label.
+            // Step label (cross-fades between steps).
             Obx(
-              () => Text(
-                controller.currentStep.value.label,
-                style: AppTypography.caption,
+              () => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Text(
+                  controller.currentStep.value.label,
+                  key: ValueKey(controller.currentStep.value),
+                  style: AppTypography.caption,
+                ),
               ),
             ),
             const SizedBox(height: 48),

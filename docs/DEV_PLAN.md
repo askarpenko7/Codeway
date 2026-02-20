@@ -482,17 +482,17 @@
   - Acceptance: Camera screen shows loading indicator until preview is ready
 
 #### Transitions
-- [ ] Add hero animation for thumbnail from history tile to detail screen
+- [x] Add hero animation for thumbnail from history tile to detail screen
   - Acceptance: Thumbnail smoothly animates into full detail view
-- [ ] Add fade transition for processing screen step label changes
+- [x] Add fade transition for processing screen step label changes
   - Acceptance: Step text fades between states rather than jumping
-- [ ] Add smooth slide animation for bottom sheet modal (capture and delete confirmation)
+- [x] Add smooth slide animation for bottom sheet modal (capture and delete confirmation)
   - Acceptance: Sheets slide up with spring curve
 
 #### Micro-interactions
-- [ ] Add haptic feedback on shutter button press, FAB tap, and delete confirmation
+- [x] Add haptic feedback on shutter button press, FAB tap, and delete confirmation
   - Acceptance: Device vibrates briefly on these interactions
-- [ ] Add scale animation on FAB press (slight shrink on tap down, bounce back on release)
+- [x] Add scale animation on FAB press (slight shrink on tap down, bounce back on release)
   - Acceptance: FAB has tactile press animation
 
 #### Edge Cases

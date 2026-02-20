@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
@@ -368,6 +369,7 @@ class _ShutterButton extends StatelessWidget {
   }
 
   Future<void> _onTap() async {
+    HapticFeedback.mediumImpact();
     final path = await controller.takePicture();
     if (path != null) {
       Get.toNamed(AppRoutes.processing, arguments: path);
