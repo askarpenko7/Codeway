@@ -110,19 +110,19 @@
 ### Tasks
 
 #### Data Model
-- [ ] Create `lib/features/history/domain/entities/history_item.dart` with entity class: `id` (String, UUID), `type` (ProcessingType enum: face/document), `title` (String), `createdAt` (DateTime), `inputImagePath` (String), `outputImagePath` (String?), `thumbnailPath` (String?), `pdfPath` (String?), `fileSizeBytes` (int?), `metadata` (Map<String, dynamic>?)
+- [x] Create `lib/features/history/domain/entities/history_item.dart` with entity class: `id` (String, UUID), `type` (ProcessingType enum: face/document), `title` (String), `createdAt` (DateTime), `inputImagePath` (String), `outputImagePath` (String?), `thumbnailPath` (String?), `pdfPath` (String?), `fileSizeBytes` (int?), `metadata` (Map<String, dynamic>?)
   - Acceptance: Entity is a plain Dart class with `const` constructor and `copyWith`
-- [ ] Create `lib/features/history/domain/enums/processing_type.dart` with `ProcessingType { face, document }`
+- [x] Create `lib/features/history/domain/enums/processing_type.dart` with `ProcessingType { face, document }`
   - Acceptance: Enum exists with two values
-- [ ] Create `lib/features/history/data/models/history_item_model.dart` as Hive-compatible model with `@HiveType` annotation, `TypeAdapter` (typeId 0), and `toEntity()` / `fromEntity()` mappers
+- [x] Create `lib/features/history/data/models/history_item_model.dart` as Hive-compatible model with `@HiveType` annotation, `TypeAdapter` (typeId 0), and `toEntity()` / `fromEntity()` mappers
   - Acceptance: `flutter pub run build_runner build` generates adapter without errors
-- [ ] Create `lib/features/history/data/mappers/history_item_mapper.dart` with static `toModel(HistoryItem)` and `toEntity(HistoryItemModel)` methods
+- [x] Create `lib/features/history/data/mappers/history_item_mapper.dart` with static `toModel(HistoryItem)` and `toEntity(HistoryItemModel)` methods
   - Acceptance: Round-trip conversion preserves all fields
 
 #### Repository Pattern
-- [ ] Create `lib/features/history/domain/repositories/history_repository.dart` abstract interface with methods: `Future<List<HistoryItem>> getAll()`, `Future<HistoryItem?> getById(String id)`, `Future<void> save(HistoryItem item)`, `Future<void> delete(String id)`, `Stream<List<HistoryItem>> watchAll()`
+- [x] Create `lib/features/history/domain/repositories/history_repository.dart` abstract interface with methods: `Future<List<HistoryItem>> getAll()`, `Future<HistoryItem?> getById(String id)`, `Future<void> save(HistoryItem item)`, `Future<void> delete(String id)`, `Stream<List<HistoryItem>> watchAll()`
   - Acceptance: Abstract class compiles with all method signatures
-- [ ] Create `lib/features/history/data/repositories/history_repository_impl.dart` implementing `HistoryRepository` using Hive box, with proper adapter registration
+- [x] Create `lib/features/history/data/repositories/history_repository_impl.dart` implementing `HistoryRepository` using Hive box, with proper adapter registration
   - Acceptance: CRUD operations work against Hive box; `watchAll()` emits on changes
 
 #### File Storage

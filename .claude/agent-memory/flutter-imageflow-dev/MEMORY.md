@@ -27,7 +27,7 @@
 - get: ^4.7.2, hive: ^2.2.3, hive_flutter: ^1.1.0
 - camera: ^0.11.1, image_picker: ^1.1.2, image: ^4.5.3
 - google_mlkit_face_detection: ^0.12.0, google_mlkit_text_recognition: ^0.14.0
-- pdf: ^3.11.2, path_provider: ^2.1.5
+- pdf: ^3.11.2, path_provider: ^2.1.5, uuid: ^4.5.1
 
 ## Design Token Values (from v6 Figma)
 - Background: #1A1A24, Surface: #232432, SurfaceContainer: #28283B
@@ -49,7 +49,30 @@
 - Dart 3.11: use `?element` null-aware syntax in list literals (linter: `use_null_aware_elements`)
 - Barrel exports: `tokens/tokens.dart` and `widgets/widgets.dart` with `library;` directive
 
+## Data Model (M2)
+- `ProcessingType` enum: `lib/features/history/domain/enums/processing_type.dart` (face, document)
+- `HistoryItem` entity: `lib/features/history/domain/entities/history_item.dart` (const constructor, copyWith)
+- `HistoryItemModel` + hand-coded adapters: `lib/features/history/data/models/history_item_model.dart`
+  - `HistoryItemModelAdapter` typeId=0, `ProcessingTypeAdapter` typeId=1
+  - DateTime stored as `millisecondsSinceEpoch` (int), metadata stored as JSON string
+  - No build_runner needed -- all adapters are hand-coded
+- `HistoryItemMapper`: `lib/features/history/data/mappers/history_item_mapper.dart` (abstract final class, static methods)
+- `StorageService` (pre-existing): `lib/core/services/storage_service.dart` uses `Box<Map>` -- will need updating when repository is implemented to use `Box<HistoryItemModel>`
+
+## Repository Pattern (M2)
+- `HistoryRepository` (abstract): `lib/features/history/domain/repositories/history_repository.dart`
+  - Uses `abstract class` (not `abstract final class`) because it is meant to be implemented
+  - 5 methods: getAll, getById, save, delete, watchAll
+- `HistoryRepositoryImpl`: `lib/features/history/data/repositories/history_repository_impl.dart`
+  - Takes `Box<HistoryItemModel>` in constructor (box must be opened + adapters registered before)
+  - Uses item.id as Hive key (put/get/delete by string key)
+  - `getAll()` sorts by createdAt descending (newest first)
+  - `watchAll()` uses StreamController seeded with current state + box.watch() for changes
+  - No dependency on StorageService -- takes box directly
+
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
 - M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
 - M1 Widgets: All 13 reusable widgets + 2 barrel exports created, `flutter analyze` clean
+- M2 Data Model: All 4 files created (enum, entity, model+adapters, mapper), `flutter analyze` clean
+- M2 Repository Pattern: Abstract interface + Hive impl created, `flutter analyze` clean
