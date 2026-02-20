@@ -1,0 +1,134 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../tokens/colors.dart';
+import '../tokens/radii.dart';
+import '../tokens/spacing.dart';
+import '../tokens/typography.dart';
+
+/// History list tile matching the v6 Figma "History Tile" component.
+///
+/// Row with 48x48 rounded-xs thumbnail, title + date column, and trailing
+/// chevron. Surface background with rounded-md corners.
+///
+/// Supports [onTap] for navigation and [onDismissed] for swipe-to-delete.
+class AppHistoryTile extends StatelessWidget {
+  /// Creates a history tile.
+  const AppHistoryTile({
+    required this.title,
+    required this.date,
+    this.thumbnailPath,
+    this.onTap,
+    this.onDismissed,
+    super.key,
+  });
+
+  /// Primary title (e.g. "Face Processed").
+  final String title;
+
+  /// Date string (e.g. "Jan 14, 2026").
+  final String date;
+
+  /// Optional file path for the thumbnail image.
+  final String? thumbnailPath;
+
+  /// Called when the tile is tapped.
+  final VoidCallback? onTap;
+
+  /// Called when the tile is swiped to dismiss (swipe-to-delete).
+  /// When `null`, swipe-to-delete is disabled.
+  final VoidCallback? onDismissed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadii.md,
+        ),
+        child: Row(
+          children: [
+            // Thumbnail
+            ClipRRect(
+              borderRadius: AppRadii.xs,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: _buildThumbnail(),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            // Title + date
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: AppTypography.tileTitle, maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text(date, style: AppTypography.tileDate),
+                ],
+              ),
+            ),
+            // Chevron
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (onDismissed == null) return tile;
+
+    return Dismissible(
+      key: ValueKey('$title-$date'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onDismissed?.call(),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        decoration: BoxDecoration(
+          color: AppColors.error,
+          borderRadius: AppRadii.md,
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white,
+            size: 24),
+      ),
+      child: tile,
+    );
+  }
+
+  Widget _buildThumbnail() {
+    if (thumbnailPath != null && thumbnailPath!.isNotEmpty) {
+      return Image.file(
+        File(thumbnailPath!),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _placeholderThumbnail(),
+      );
+    }
+    return _placeholderThumbnail();
+  }
+
+  Widget _placeholderThumbnail() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment(-1, -1),
+          end: Alignment(1, 1),
+          colors: [AppColors.primaryDark, AppColors.primaryLight],
+        ),
+      ),
+    );
+  }
+}

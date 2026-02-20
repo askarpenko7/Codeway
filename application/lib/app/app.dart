@@ -12,7 +12,7 @@ class ImageFlowApp extends StatelessWidget {
     return GetMaterialApp(
       title: 'ImageFlow',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
       initialRoute: AppRoutes.home,
       getPages: AppRoutes.pages,
     );

@@ -12,7 +12,9 @@
       "Bash(python3:*)",
       "mcp__plugin_figma_figma__get_screenshot",
       "mcp__dart__analyze_files",
-      "mcp__dart__dart_format"
+      "mcp__dart__dart_format",
+      "Bash(flutter analyze:*)",
+      "Bash(dart --version:*)"
     ]
   }
 }

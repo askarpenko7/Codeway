@@ -38,5 +38,18 @@
 - Radii: xs=8, sm=12, md=16, lg=20, xl=28, full=999
 - FAB shadow: 0 6px 20px rgba(236,100,112,0.4)
 
+## Widget Patterns
+- Widgets under `lib/design_system/widgets/` use `StatelessWidget` with `const` constructors
+- Buttons use `GestureDetector` (not Material buttons) for full custom styling
+- `showAppBottomSheet()` is a top-level function (not a widget)
+- `showAppSnackbar()` is a top-level function using `ScaffoldMessenger`
+- `AppStateIcon` has named constructors: `.muted()` and `.error()`
+- `AppActionBar` uses `ActionBarItem` data class for items
+- `AppHistoryTile` wraps content in `Dismissible` when `onDismissed` is provided
+- Dart 3.11: use `?element` null-aware syntax in list literals (linter: `use_null_aware_elements`)
+- Barrel exports: `tokens/tokens.dart` and `widgets/widgets.dart` with `library;` directive
+
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
+- M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
+- M1 Widgets: All 13 reusable widgets + 2 barrel exports created, `flutter analyze` clean

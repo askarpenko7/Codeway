@@ -63,41 +63,41 @@
   - Acceptance: `AppShadows.fab` returns a `BoxShadow` list
 
 #### Theme
-- [ ] Update `lib/app/theme.dart` to build a dark `ThemeData` using the design tokens: scaffoldBackground = `#1A1A24`, useMaterial3 = true, colorScheme from seed primary `#EC6470` with dark brightness, apply text theme from typography tokens
+- [x] Update `lib/app/theme.dart` to build a dark `ThemeData` using the design tokens: scaffoldBackground = `#1A1A24`, useMaterial3 = true, colorScheme from seed primary `#EC6470` with dark brightness, apply text theme from typography tokens
   - Acceptance: App renders with dark background `#1A1A24` and primary accent `#EC6470`
 
 #### Reusable Widgets
-- [ ] Create `lib/design_system/widgets/app_top_bar.dart` -- top bar with optional back button (36px circle, `rgba(255,255,255,0.06)` background, chevron icon), title text, optional trailing action icon; 14px gap between back button and title
+- [x] Create `lib/design_system/widgets/app_top_bar.dart` -- top bar with optional back button (36px circle, `rgba(255,255,255,0.06)` background, chevron icon), title text, optional trailing action icon; 14px gap between back button and title
   - Acceptance: Widget renders back button + title matching v6 "Top Bar - Back + Title" component
-- [ ] Create `lib/design_system/widgets/app_primary_button.dart` -- 52px height, full width, gradient background, rounded full, 16px/600 white text
+- [x] Create `lib/design_system/widgets/app_primary_button.dart` -- 52px height, full width, gradient background, rounded full, 16px/600 white text
   - Acceptance: Button matches v6 "Primary" button appearance
-- [ ] Create `lib/design_system/widgets/app_secondary_button.dart` -- 52px height, full width, transparent bg, 1.5px divider border, rounded full; danger variant with error border/text color
+- [x] Create `lib/design_system/widgets/app_secondary_button.dart` -- 52px height, full width, transparent bg, 1.5px divider border, rounded full; danger variant with error border/text color
   - Acceptance: Both normal and danger variants match v6 mockup
-- [ ] Create `lib/design_system/widgets/app_text_button.dart` -- 44px height, no background, textSecondary color, 15px/600
+- [x] Create `lib/design_system/widgets/app_text_button.dart` -- 44px height, no background, textSecondary color, 15px/600
   - Acceptance: Matches v6 "Text" button component
-- [ ] Create `lib/design_system/widgets/app_history_tile.dart` -- row with 48x48 rounded-xs thumbnail, title + date column, trailing chevron; surface background, rounded-md; accepts `onTap`, `onDismissed` for swipe-to-delete
+- [x] Create `lib/design_system/widgets/app_history_tile.dart` -- row with 48x48 rounded-xs thumbnail, title + date column, trailing chevron; surface background, rounded-md; accepts `onTap`, `onDismissed` for swipe-to-delete
   - Acceptance: Tile renders with thumbnail, title "Face Processed", date "Jan 14, 2026", chevron; swiping left reveals red delete background
-- [ ] Create `lib/design_system/widgets/app_option_tile.dart` -- row with 36x36 icon box, 16px/500 label; surfaceContainer background, rounded-sm
+- [x] Create `lib/design_system/widgets/app_option_tile.dart` -- row with 36x36 icon box, 16px/500 label; surfaceContainer background, rounded-sm
   - Acceptance: Tile renders icon + label matching v6 "Option Tile"
-- [ ] Create `lib/design_system/widgets/app_bottom_sheet.dart` -- helper function to show a modal bottom sheet with handle bar (36x4px, divider color), rounded-lg top corners, surface background, padding 24px horizontal / 48px bottom
+- [x] Create `lib/design_system/widgets/app_bottom_sheet.dart` -- helper function to show a modal bottom sheet with handle bar (36x4px, divider color), rounded-lg top corners, surface background, padding 24px horizontal / 48px bottom
   - Acceptance: `showAppBottomSheet(context, child)` displays sheet matching v6 style
-- [ ] Create `lib/design_system/widgets/app_progress_bar.dart` -- 4px track (surfaceContainer), gradient fill, border-radius 2px; accepts `double progress` 0.0..1.0
+- [x] Create `lib/design_system/widgets/app_progress_bar.dart` -- 4px track (surfaceContainer), gradient fill, border-radius 2px; accepts `double progress` 0.0..1.0
   - Acceptance: At 0.4 progress, fill covers 40% of track width
-- [ ] Create `lib/design_system/widgets/app_state_icon.dart` -- 80px circle with muted (surface bg) or error (`rgba(207,102,121,0.12)` bg) variant, centered SVG/icon child
+- [x] Create `lib/design_system/widgets/app_state_icon.dart` -- 80px circle with muted (surface bg) or error (`rgba(207,102,121,0.12)` bg) variant, centered SVG/icon child
   - Acceptance: `AppStateIcon.muted(child: Icon(...))` renders matching v6 "Muted State"
-- [ ] Create `lib/design_system/widgets/app_action_bar.dart` -- horizontal row of action items (Share, Save, Delete); each item is a 44px circle icon on surface bg + 11px label; delete uses error color
+- [x] Create `lib/design_system/widgets/app_action_bar.dart` -- horizontal row of action items (Share, Save, Delete); each item is a 44px circle icon on surface bg + 11px label; delete uses error color
   - Acceptance: Action bar renders three items matching v6 "Action Bar"
-- [ ] Create `lib/design_system/widgets/app_fab.dart` -- 60px circle, gradient background, FAB shadow, positioned bottom-right, "+" icon
+- [x] Create `lib/design_system/widgets/app_fab.dart` -- 60px circle, gradient background, FAB shadow, positioned bottom-right, "+" icon
   - Acceptance: FAB renders matching v6 with box shadow
-- [ ] Create `lib/design_system/widgets/app_pdf_badge.dart` -- 100x100px container with `rgba(236,100,112,0.10)` background, 1.5px primary-40% border, rounded-md, centered PDF file icon
+- [x] Create `lib/design_system/widgets/app_pdf_badge.dart` -- 100x100px container with `rgba(236,100,112,0.10)` background, 1.5px primary-40% border, rounded-md, centered PDF file icon
   - Acceptance: Badge matches v6 "PDF Badge" component
-- [ ] Create `lib/design_system/widgets/app_snackbar.dart` -- success snackbar with surfaceContainerHigh background, rounded-sm, checkmark icon in primary, message text
+- [x] Create `lib/design_system/widgets/app_snackbar.dart` -- success snackbar with surfaceContainerHigh background, rounded-sm, checkmark icon in primary, message text
   - Acceptance: `showAppSnackbar(context, 'Item deleted')` displays matching v6 deletion success snackbar
 
 ### Verification
-- [ ] All tokens importable from `lib/design_system/tokens/` barrel export
-- [ ] All widgets importable from `lib/design_system/widgets/` barrel export
-- [ ] App launches with correct dark theme, primary accent visible
+- [x] All tokens importable from `lib/design_system/tokens/` barrel export
+- [x] All widgets importable from `lib/design_system/widgets/` barrel export
+- [x] App launches with correct dark theme, primary accent visible
 
 ---
 
