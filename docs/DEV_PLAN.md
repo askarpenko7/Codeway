@@ -450,20 +450,20 @@
 
 ### Tasks
 
-- [ ] Create `lib/features/capture/data/services/realtime_detection_service.dart` that processes camera frames through ML Kit face detector at reduced frequency (every 3rd frame or 500ms throttle) to avoid overwhelming the device
+- [x] Create `lib/features/capture/data/services/realtime_detection_service.dart` that processes camera frames through ML Kit face detector at reduced frequency (every 3rd frame or 500ms throttle) to avoid overwhelming the device
   - Acceptance: Service processes camera stream frames and returns face bounding boxes
-- [ ] Create `lib/features/capture/presentation/widgets/detection_overlay.dart` -- CustomPainter that draws semi-transparent primary-colored rounded rectangles over detected face bounding boxes, scaled to match camera preview coordinates
+- [x] Create `lib/features/capture/presentation/widgets/detection_overlay.dart` -- CustomPainter that draws semi-transparent primary-colored rounded rectangles over detected face bounding boxes, scaled to match camera preview coordinates
   - Acceptance: Bounding boxes align with faces in the preview
-- [ ] Integrate overlay into camera screen: overlay sits on top of `CameraPreview`, updates reactively via `Obx` as detection results change; overlay fades in/out smoothly
+- [x] Integrate overlay into camera screen: overlay sits on top of `CameraPreview`, updates reactively via `Obx` as detection results change; overlay fades in/out smoothly
   - Acceptance: Live bounding boxes appear around faces during camera preview
-- [ ] Handle coordinate mapping between camera resolution and screen display size (accounting for camera aspect ratio vs screen aspect ratio, and front camera mirroring)
+- [x] Handle coordinate mapping between camera resolution and screen display size (accounting for camera aspect ratio vs screen aspect ratio, and front camera mirroring)
   - Acceptance: Boxes are accurately positioned regardless of camera orientation or front/back camera
 
 ### Verification
-- [ ] Face bounding boxes appear in real-time on camera preview
-- [ ] Boxes track correctly when faces move
-- [ ] No significant frame drops during detection (target: 15+ fps preview)
-- [ ] Works correctly with both front and back cameras
+- [x] Face bounding boxes appear in real-time on camera preview
+- [x] Boxes track correctly when faces move
+- [x] No significant frame drops during detection (target: 15+ fps preview)
+- [x] Works correctly with both front and back cameras
 
 ---
 

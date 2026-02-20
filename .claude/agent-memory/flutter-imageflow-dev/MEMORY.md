@@ -152,31 +152,30 @@
 - Navigation: Home screen `_onItemTap` calls `Get.toNamed(AppRoutes.historyDetail, arguments: item.id)`
 - Routes: `/history-detail` now uses real `HistoryDetailScreen` + `HistoryDetailBinding`
 
-## Camera Screen (M4)
+## Camera Screen (M4) + Real-time Overlay (M10)
 - `AppCameraController`: `lib/features/capture/presentation/controllers/camera_controller.dart`
   - Named `AppCameraController` to avoid conflict with camera package's `CameraController`
   - Constructor takes `PermissionService` (injected via binding)
-  - Reactive: `isInitialized`, `hasPermission`, `isFlashOn`, `isFrontCamera`, `isCapturing` (all RxBool)
-  - `onInit()` calls `_checkPermissionAndInit()` -> requests camera -> initializes if granted
-  - `_initCamera()` uses `availableCameras()`, picks front/back based on `isFrontCamera`, ResolutionPreset.high, enableAudio: false
-  - `toggleFlash()` switches between FlashMode.torch and FlashMode.off
-  - `flipCamera()` disposes old camera, reinits with opposite direction, resets flash
-  - `takePicture()` returns file path or null, guards against double-tap via `isCapturing`
-  - `pickFromGallery()` uses ImagePicker, navigates to processing with image path
-  - `openSettings()` delegates to PermissionService.openAppSettings()
-  - `onClose()` disposes camera controller
-- `CameraBinding`: `lib/features/capture/presentation/bindings/camera_binding.dart`
-  - Registers `AppCameraController` with `Get.lazyPut`, finds `PermissionService`
-- `CameraScreen`: `lib/features/capture/presentation/screens/camera_screen.dart`
-  - `GetView<AppCameraController>`, three states: no-permission, loading, viewfinder
-  - Full-screen preview uses ClipRect + OverflowBox to cover without letterboxing
-  - Top overlay: back button (left) + flash toggle (right), uses `AppGradients.previewTopOverlay`
-  - Bottom overlay: gallery thumbnail (left) + shutter (center) + flip (right), uses `AppGradients.cameraBottomOverlay`
-  - Shutter: 72px, white 3px border ring + white filled inner circle, navigates to processing
-  - Gallery thumbnail: 48px, surfaceContainer bg, xs radius, 2px white 15% border, placeholder icon
-  - Flip: 48px circle, rgba(255,255,255,0.1) bg, cameraswitch_rounded icon
-  - No-permission state: back button, centered AppStateIcon.muted (no_photography_outlined), title "Camera Access Required", description, Open Settings + Use Gallery Instead buttons, maxWidth 260
-- Routes: `/camera` now uses `CameraScreen` + `CameraBinding` (not placeholder)
+  - Reactive: `isInitialized`, `hasPermission`, `isFlashOn`, `isFrontCamera`, `isCapturing` (all RxBool), `detectedFaces` (RxList<Rect>)
+  - `_activeCamera` exposed via getter for coordinate mapping (sensor orientation)
+  - `_detectionService` (RealtimeDetectionService) created in onInit, disposed in onClose
+  - `_startImageStream()` / `_stopImageStream()` manage camera image stream
+  - `_onCameraFrame()` feeds frames to detection service, updates detectedFaces reactively
+  - `takePicture()` stops image stream before capture, restarts after
+  - `flipCamera()` disposes camera (stops stream + clears faces), reinits
+  - Camera initialized with `imageFormatGroup: ImageFormatGroup.nv21` for Android compatibility
+- `RealtimeDetectionService`: `lib/features/capture/data/services/realtime_detection_service.dart`
+  - Owns FaceDetector with FaceDetectorMode.fast + tracking enabled
+  - `detectFaces(CameraImage, sensorOrientation)` returns List<Rect>
+  - Throttles via `_isProcessing` flag (skips frames while detection in progress)
+  - Handles Android (NV21) / iOS (BGRA8888) format differences
+  - `dispose()` closes FaceDetector
+- `DetectionOverlay`: `lib/features/capture/presentation/widgets/detection_overlay.dart`
+  - CustomPainter draws rounded rects (8px radius) with semi-transparent primary fill (20%) + primary stroke (2px)
+- `CameraScreen` integration:
+  - Overlay sits between camera preview and top/bottom UI overlays in Stack
+  - `_mapFacesToScreen()` handles coordinate mapping: BoxFit.cover scale + offset + front camera mirroring
+  - Wrapped in `Obx` + `AnimatedOpacity` (200ms fade) for smooth appearance/disappearance
 
 ## EXIF Orientation / ML Kit Bug
 - See `bugfixes.md` for full details on EXIF fix and iOS sandbox UUID rotation fix
@@ -184,7 +183,7 @@
 - Processing services copy to persistent docs dir via `saveOriginal(normalizedPath)`
 
 ## Completed Milestones
-- M1-M8 ALL COMPLETE (all tasks and verification checkboxes done)
+- M1-M8, M10 ALL COMPLETE (all tasks and verification checkboxes done)
 
 ## Before/After Slider Widget (M8)
 - `BeforeAfterSlider`: `lib/design_system/widgets/before_after_slider.dart`

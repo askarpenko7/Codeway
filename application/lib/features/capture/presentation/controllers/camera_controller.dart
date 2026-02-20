@@ -1,9 +1,12 @@
+import 'dart:ui';
+
 import 'package:camera/camera.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:application/app/routes.dart';
 import 'package:application/core/services/permission_service.dart';
+import 'package:application/features/capture/data/services/realtime_detection_service.dart';
 
 /// Controller for the camera capture screen.
 ///
@@ -11,7 +14,8 @@ import 'package:application/core/services/permission_service.dart';
 /// own [CameraController].
 ///
 /// Manages camera lifecycle (initialization, preview, disposal), flash mode,
-/// front/back camera switching, picture capture, and permission state.
+/// front/back camera switching, picture capture, permission state, and
+/// real-time face detection overlay.
 class AppCameraController extends GetxController {
   AppCameraController({required PermissionService permissionService})
     : _permissionService = permissionService;
@@ -37,6 +41,12 @@ class AppCameraController extends GetxController {
   /// Whether a picture capture is currently in progress (prevents double-taps).
   final RxBool isCapturing = false.obs;
 
+  /// Bounding boxes of detected faces in camera sensor coordinates.
+  ///
+  /// Updated in real-time by [_onCameraFrame]. The camera screen transforms
+  /// these to screen coordinates before drawing the overlay.
+  final RxList<Rect> detectedFaces = <Rect>[].obs;
+
   // ---------------------------------------------------------------------------
   // Internal state
   // ---------------------------------------------------------------------------
@@ -52,6 +62,20 @@ class AppCameraController extends GetxController {
   /// All available cameras on the device.
   List<CameraDescription> _cameras = [];
 
+  /// The currently active [CameraDescription].
+  CameraDescription? _activeCamera;
+
+  /// Returns the currently active camera description.
+  ///
+  /// Used by the camera screen for coordinate mapping (sensor orientation).
+  CameraDescription? get activeCamera => _activeCamera;
+
+  /// Service that runs ML Kit face detection on camera frames.
+  RealtimeDetectionService? _detectionService;
+
+  /// Whether the image stream is currently active.
+  bool _isStreaming = false;
+
   // ---------------------------------------------------------------------------
   // Lifecycle
   // ---------------------------------------------------------------------------
@@ -59,12 +83,15 @@ class AppCameraController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _detectionService = RealtimeDetectionService();
     _checkPermissionAndInit();
   }
 
   @override
   void onClose() {
     _disposeCamera();
+    _detectionService?.dispose();
+    _detectionService = null;
     super.onClose();
   }
 
@@ -95,14 +122,20 @@ class AppCameraController extends GetxController {
           _cameras.firstWhereOrNull((c) => c.lensDirection == direction) ??
           _cameras.first;
 
+      _activeCamera = camera;
+
       _cameraController = CameraController(
         camera,
         ResolutionPreset.high,
         enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.nv21,
       );
 
       await _cameraController!.initialize();
       isInitialized.value = true;
+
+      // Start the real-time face detection image stream.
+      _startImageStream();
     } catch (_) {
       isInitialized.value = false;
     }
@@ -113,6 +146,10 @@ class AppCameraController extends GetxController {
   /// Explicitly turns off the flash before disposal to prevent the torch
   /// from staying on after navigating away from the camera screen.
   Future<void> _disposeCamera() async {
+    // Stop image stream before disposing the camera.
+    await _stopImageStream();
+    detectedFaces.clear();
+
     isInitialized.value = false;
 
     // Turn off flash/torch before disposing to prevent it staying on.
@@ -127,6 +164,52 @@ class AppCameraController extends GetxController {
 
     await _cameraController?.dispose();
     _cameraController = null;
+    _activeCamera = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Real-time face detection
+  // ---------------------------------------------------------------------------
+
+  /// Starts the camera image stream and feeds frames to the detection service.
+  void _startImageStream() {
+    if (_cameraController == null || _isStreaming) return;
+
+    try {
+      _cameraController!.startImageStream(_onCameraFrame);
+      _isStreaming = true;
+    } catch (_) {
+      // Some devices may not support image streaming; fail gracefully.
+    }
+  }
+
+  /// Stops the camera image stream.
+  Future<void> _stopImageStream() async {
+    if (!_isStreaming || _cameraController == null) return;
+
+    try {
+      await _cameraController!.stopImageStream();
+    } catch (_) {
+      // Ignore -- camera may already be in a bad state.
+    }
+    _isStreaming = false;
+  }
+
+  /// Callback for each camera frame from the image stream.
+  ///
+  /// The [RealtimeDetectionService] internally throttles by skipping frames
+  /// while a previous detection is in progress.
+  void _onCameraFrame(CameraImage image) {
+    final service = _detectionService;
+    final camera = _activeCamera;
+    if (service == null || camera == null) return;
+
+    service.detect(image, camera.sensorOrientation).then((faces) {
+      // Only update if the controller is still alive (not disposed).
+      if (!isClosed) {
+        detectedFaces.value = faces;
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -180,6 +263,9 @@ class AppCameraController extends GetxController {
 
   /// Takes a picture and returns the file path.
   ///
+  /// Stops the image stream before capture (camera plugin requirement) and
+  /// restarts it afterwards.
+  ///
   /// Returns `null` if the camera is not ready or capture fails.
   Future<String?> takePicture() async {
     if (_cameraController == null ||
@@ -190,6 +276,10 @@ class AppCameraController extends GetxController {
 
     isCapturing.value = true;
     try {
+      // Stop image stream before capture (camera plugin requirement).
+      await _stopImageStream();
+      detectedFaces.clear();
+
       // Ensure flash mode is set before capture (torch vs auto/off).
       await _cameraController!.setFlashMode(
         isFlashOn.value ? FlashMode.torch : FlashMode.off,
@@ -206,6 +296,10 @@ class AppCameraController extends GetxController {
       return null;
     } finally {
       isCapturing.value = false;
+
+      // Restart the image stream so detection resumes if the user stays
+      // on the camera screen (e.g. capture failed).
+      _startImageStream();
     }
   }
 

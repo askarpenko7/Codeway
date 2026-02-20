@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+import 'dart:ui' as ui;
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -6,6 +9,7 @@ import 'package:application/app/routes.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
 import 'package:application/features/capture/presentation/controllers/camera_controller.dart';
+import 'package:application/features/capture/presentation/widgets/detection_overlay.dart';
 
 /// Full-screen camera capture screen with viewfinder and overlay controls.
 ///
@@ -14,6 +18,7 @@ import 'package:application/features/capture/presentation/controllers/camera_con
 /// - Top overlay bar: back button (left), flash toggle (right)
 /// - Bottom overlay bar: gallery thumbnail (left), shutter (center), flip (right)
 /// - Dark gradient overlays on top and bottom
+/// - Real-time face detection bounding boxes over the camera preview
 ///
 /// When camera permission is denied, displays the "Camera -- No Permission"
 /// state with recovery options (Open Settings, Use Gallery Instead).
@@ -51,7 +56,8 @@ class CameraScreen extends GetView<AppCameraController> {
 // Camera viewfinder with overlays
 // =============================================================================
 
-/// The main camera preview area with top and bottom overlay bars.
+/// The main camera preview area with top and bottom overlay bars and an
+/// optional real-time face detection overlay.
 class _CameraViewfinder extends StatelessWidget {
   const _CameraViewfinder({required this.controller});
 
@@ -66,6 +72,34 @@ class _CameraViewfinder extends StatelessWidget {
       children: [
         // Camera preview -- fills the entire screen.
         _buildCameraPreview(mediaQuery),
+
+        // Face detection overlay -- between preview and UI overlays.
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Obx(() {
+                final faces = controller.detectedFaces;
+                final hasDetections = faces.isNotEmpty;
+
+                return AnimatedOpacity(
+                  opacity: hasDetections ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: hasDetections
+                      ? DetectionOverlay(
+                          faceRects: _mapFacesToScreen(
+                            faces: faces,
+                            screenSize: Size(
+                              constraints.maxWidth,
+                              constraints.maxHeight,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                );
+              });
+            },
+          ),
+        ),
 
         // Top overlay bar.
         Positioned(
@@ -113,6 +147,77 @@ class _CameraViewfinder extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Maps face bounding boxes from camera sensor coordinates to screen
+  /// display coordinates.
+  ///
+  /// The camera sensor reports face rectangles in its native coordinate
+  /// space (landscape, e.g. 1920x1080). The preview is displayed in
+  /// portrait using `FittedBox(fit: BoxFit.cover)`, which scales the
+  /// image up to fill the screen and clips overflow.
+  ///
+  /// Steps:
+  /// 1. Determine the camera image dimensions in portrait orientation
+  ///    (swap width/height since the sensor is landscape).
+  /// 2. Compute the uniform scale factor used by BoxFit.cover:
+  ///    `scale = max(screenW / imageW, screenH / imageH)`.
+  /// 3. Compute the offset caused by clipping.
+  /// 4. Apply scale + offset to each bounding box.
+  /// 5. For front camera: mirror X coordinates horizontally.
+  List<Rect> _mapFacesToScreen({
+    required List<Rect> faces,
+    required Size screenSize,
+  }) {
+    final cameraCtrl = controller.cameraController;
+    if (cameraCtrl == null) return const [];
+
+    final previewSize = cameraCtrl.value.previewSize;
+    if (previewSize == null) return const [];
+
+    // Camera previewSize is in landscape sensor orientation.
+    // Image dimensions as displayed in portrait:
+    final imageWidth = previewSize.height;
+    final imageHeight = previewSize.width;
+
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+
+    // BoxFit.cover scale factor.
+    final scaleX = screenWidth / imageWidth;
+    final scaleY = screenHeight / imageHeight;
+    final scale = scaleX > scaleY ? scaleX : scaleY;
+
+    // Offset caused by cover-clipping (centered).
+    final scaledImageWidth = imageWidth * scale;
+    final scaledImageHeight = imageHeight * scale;
+    final offsetX = (scaledImageWidth - screenWidth) / 2;
+    final offsetY = (scaledImageHeight - screenHeight) / 2;
+
+    // On Android, the front camera image stream provides non-mirrored
+    // frames while CameraPreview displays a mirrored video, so we must
+    // mirror ML Kit coordinates manually. On iOS, the platform already
+    // mirrors both the preview texture and the image stream for the front
+    // camera, so no additional transform is needed.
+    final mirrorX = controller.isFrontCamera.value && Platform.isAndroid;
+
+    return faces.map((rect) {
+      // Scale the bounding box from image space to scaled-image space,
+      // then shift by the clip offset.
+      double left = rect.left * scale - offsetX;
+      double top = rect.top * scale - offsetY;
+      double right = rect.right * scale - offsetX;
+      double bottom = rect.bottom * scale - offsetY;
+
+      if (mirrorX) {
+        final mirroredLeft = screenWidth - right;
+        final mirroredRight = screenWidth - left;
+        left = mirroredLeft;
+        right = mirroredRight;
+      }
+
+      return ui.Rect.fromLTRB(left, top, right, bottom);
+    }).toList();
   }
 }
 
