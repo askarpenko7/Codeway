@@ -251,11 +251,11 @@
 ### Tasks
 
 #### Content Detection
-- [ ] Create `lib/features/processing/domain/models/processing_step.dart` enum with values: `detecting`, `analyzing`, `cropping`, `filtering`, `compositing`, `edgeDetecting`, `transforming`, `enhancing`, `generatingPdf`, `saving`; each with a `label` getter (e.g., "Detecting content...", "Cropping face region...")
+- [x] Create `lib/features/processing/domain/models/processing_step.dart` enum with values: `detecting`, `analyzing`, `cropping`, `filtering`, `compositing`, `edgeDetecting`, `transforming`, `enhancing`, `generatingPdf`, `saving`; each with a `label` getter (e.g., "Detecting content...", "Cropping face region...")
   - Acceptance: Each enum value returns a human-readable step label
-- [ ] Create `lib/features/processing/domain/models/processing_result.dart` with fields: `ProcessingType type`, `String inputPath`, `String outputPath`, `String? thumbnailPath`, `String? pdfPath`, `Map<String, dynamic> metadata`
+- [x] Create `lib/features/processing/domain/models/processing_result.dart` with fields: `ProcessingType type`, `String inputPath`, `String outputPath`, `String? thumbnailPath`, `String? pdfPath`, `Map<String, dynamic> metadata`
   - Acceptance: Class compiles with all fields
-- [ ] Create `lib/features/processing/data/services/content_detector.dart` with method `Future<ProcessingType> detect(String imagePath)` that runs both ML Kit face detection and text recognition, returns `face` if faces found, `document` if text found (with faces taking priority if both detected)
+- [x] Create `lib/features/processing/data/services/content_detector.dart` with method `Future<ProcessingType> detect(String imagePath)` that runs both ML Kit face detection and text recognition, returns `face` if faces found, `document` if text found (with faces taking priority if both detected)
   - Acceptance: Given an image with a face, returns `ProcessingType.face`; given a document image, returns `ProcessingType.document`
 
 #### Processing Controller

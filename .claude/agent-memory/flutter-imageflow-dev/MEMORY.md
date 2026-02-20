@@ -192,3 +192,21 @@
 - M4 Camera Screen: All 6 tasks done (controller, binding, screen, permission state, shutter, gallery thumbnail), `flutter analyze` clean
 - M4 Verification: All 5 checkboxes done
 - M4 COMPLETE: All tasks and verification checkboxes done
+- M5 Content Detection: All 3 tasks done (ProcessingStep enum, ProcessingResult model, ContentDetector service), `flutter analyze` clean
+
+## Processing Feature (M5)
+- `ProcessingStep` enum: `lib/features/processing/domain/models/processing_step.dart`
+  - 10 values: detecting, analyzing, cropping, filtering, compositing, edgeDetecting, transforming, enhancing, generatingPdf, saving
+  - Each has `label` getter returning human-readable string (e.g. "Detecting content...")
+  - Uses Dart 3 switch expression on `this`
+- `ProcessingResult` class: `lib/features/processing/domain/models/processing_result.dart`
+  - Immutable data class with const constructor
+  - Fields: type (ProcessingType), inputPath, outputPath, thumbnailPath?, pdfPath?, metadata (Map)
+  - NOT an entity (no id, no copyWith, no equality override) -- it's a transient pipeline output
+- `ContentDetector` service: `lib/features/processing/data/services/content_detector.dart`
+  - Concrete class (not abstract) -- similar pattern to FileStorageService/PermissionService
+  - Constructor accepts optional FaceDetector/TextRecognizer for testing
+  - `detect(imagePath)` runs face detection + text recognition concurrently via Future.wait
+  - Priority: faces > text > default document
+  - `dispose()` closes both ML Kit detectors
+  - Uses InputImage.fromFilePath (not fromFile)
