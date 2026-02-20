@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 
 import 'package:application/core/services/file_storage_service.dart';
+import 'package:application/core/services/permission_service.dart';
 import 'package:application/features/history/data/models/history_item_model.dart';
 import 'package:application/features/history/data/repositories/history_repository_impl.dart';
 import 'package:application/features/history/domain/repositories/history_repository.dart';
@@ -21,6 +22,10 @@ class InitialBinding extends Bindings {
 
     Get.lazyPut<FileStorageService>(
       () => FileStorageService(),
+    );
+
+    Get.lazyPut<PermissionService>(
+      () => PermissionService(),
     );
   }
 }

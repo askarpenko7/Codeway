@@ -28,6 +28,7 @@
 - camera: ^0.11.1, image_picker: ^1.1.2, image: ^4.5.3
 - google_mlkit_face_detection: ^0.12.0, google_mlkit_text_recognition: ^0.14.0
 - pdf: ^3.11.2, path_provider: ^2.1.5, uuid: ^4.5.1
+- permission_handler: ^11.3.1 (resolved to 11.4.0)
 
 ## Design Token Values (from v6 Figma)
 - Background: #1A1A24, Surface: #232432, SurfaceContainer: #28283B
@@ -82,10 +83,20 @@
   - `saveOriginal` copies file preserving extension; other save methods write Uint8List bytes
   - `deleteFiles` silently skips non-existent paths
 
+## Permissions (M2)
+- `PermissionService`: `lib/core/services/permission_service.dart` (concrete class)
+  - Uses `permission_handler` package imported with `as permission_handler` prefix to avoid name collision on `openAppSettings`
+  - `requestCamera()` / `requestPhotos()` return `true` for granted or limited status
+  - `openAppSettings()` delegates to package-level `openAppSettings()`
+  - iOS Podfile has `PERMISSION_CAMERA=1` and `PERMISSION_PHOTOS=1` GCC macros in post_install
+  - iOS Info.plist already had NSCameraUsageDescription and NSPhotoLibraryUsageDescription
+  - Android manifest already had CAMERA and READ_MEDIA_IMAGES permissions
+
 ## DI & Routing (M2)
 - `InitialBinding`: `lib/core/bindings/initial_binding.dart` extends `Bindings`
   - Registers `HistoryRepository` -> `HistoryRepositoryImpl` (lazy singleton)
   - Registers `FileStorageService` (lazy singleton)
+  - Registers `PermissionService` (lazy singleton)
   - Expects `Box<HistoryItemModel>` already in GetX DI (registered in main.dart)
 - `main.dart`: Hive adapters registered AFTER `Hive.initFlutter()`, box opened and put into GetX DI via `Get.put`
   - Box name constant: `kHistoryBoxName = 'history'`
@@ -104,3 +115,5 @@
 - M2 Repository Pattern: Abstract interface + Hive impl created, `flutter analyze` clean
 - M2 File Storage: FilePaths expanded + FileStorageService created, `flutter analyze` clean
 - M2 DI & Routing: InitialBinding, main.dart Hive setup, app.dart binding, routes.dart all pages, `flutter analyze` clean
+- M2 Permissions: PermissionService + permission_handler dep + iOS Podfile macros, `flutter analyze` clean
+- M2 COMPLETE: All tasks and verification checkboxes done

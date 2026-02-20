@@ -142,17 +142,17 @@
   - Acceptance: All named routes resolve without errors; each page has its own binding
 
 #### Permissions
-- [ ] Create `lib/core/services/permission_service.dart` with methods: `Future<bool> requestCamera()`, `Future<bool> requestPhotos()`, `Future<void> openAppSettings()`; uses `permission_handler` package or manual platform channel
+- [x] Create `lib/core/services/permission_service.dart` with methods: `Future<bool> requestCamera()`, `Future<bool> requestPhotos()`, `Future<void> openAppSettings()`; uses `permission_handler` package or manual platform channel
   - Acceptance: Permission requests return boolean grant status
-- [ ] Add `permission_handler` to pubspec.yaml (or document manual approach using existing camera plugin permissions)
+- [x] Add `permission_handler` to pubspec.yaml (or document manual approach using existing camera plugin permissions)
   - Acceptance: Permission dependency available
 
 > Assumption: The `camera` plugin handles its own camera permission request on first use. A dedicated permission service is still useful for pre-checking and for the "Open Settings" recovery flow on the camera-no-permission screen.
 
 ### Verification
-- [ ] App launches with InitialBinding, Hive box opens, `Get.find<HistoryRepository>()` works
-- [ ] All routes defined and navigable (even if screens are placeholder)
-- [ ] File storage directories created on first access
+- [x] App launches with InitialBinding, Hive box opens, `Get.find<HistoryRepository>()` works
+- [x] All routes defined and navigable (even if screens are placeholder)
+- [x] File storage directories created on first access
 
 ---
 
