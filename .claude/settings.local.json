@@ -10,7 +10,9 @@
       "Bash(lsof:*)",
       "Bash(xargs kill:*)",
       "Bash(python3:*)",
-      "mcp__plugin_figma_figma__get_screenshot"
+      "mcp__plugin_figma_figma__get_screenshot",
+      "mcp__dart__analyze_files",
+      "mcp__dart__dart_format"
     ]
   }
 }

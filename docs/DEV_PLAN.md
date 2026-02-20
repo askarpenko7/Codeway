@@ -49,17 +49,17 @@
 ### Tasks
 
 #### Tokens
-- [ ] Create `lib/design_system/tokens/colors.dart` with all color constants from v6: background `#1A1A24`, surface `#232432`, surfaceContainer `#28283B`, surfaceContainerHigh `#2A2A3A`, surfaceDim `#22222E`, primary `#EC6470`, primaryLight `#EC6971`, primaryDark `#EB546D`, textPrimary `#FFFFFF`, textSecondary `#6B6A75`, divider `#353543`, error `#CF6679`
+- [x] Create `lib/design_system/tokens/colors.dart` with all color constants from v6: background `#1A1A24`, surface `#232432`, surfaceContainer `#28283B`, surfaceContainerHigh `#2A2A3A`, surfaceDim `#22222E`, primary `#EC6470`, primaryLight `#EC6971`, primaryDark `#EB546D`, textPrimary `#FFFFFF`, textSecondary `#6B6A75`, divider `#353543`, error `#CF6679`
   - Acceptance: `AppColors.primary` returns `Color(0xFFEC6470)` and all tokens are accessible as static constants
-- [ ] Create `lib/design_system/tokens/spacing.dart` with spacing scale: 4, 8, 12, 16, 20, 24, 28, 32, 48
+- [x] Create `lib/design_system/tokens/spacing.dart` with spacing scale: 4, 8, 12, 16, 20, 24, 28, 32, 48
   - Acceptance: `AppSpacing.md` returns `16.0`
-- [ ] Create `lib/design_system/tokens/radii.dart` with border radius values: xs=8, sm=12, md=16, lg=20, xl=28, full=999
+- [x] Create `lib/design_system/tokens/radii.dart` with border radius values: xs=8, sm=12, md=16, lg=20, xl=28, full=999
   - Acceptance: `AppRadii.sm` returns `BorderRadius.circular(12)`
-- [ ] Create `lib/design_system/tokens/typography.dart` with text styles using SF Pro Display: page title (22px/700), tile title (14px/500), tile date (12px/400 secondary), body (14px/400), button label (16px/600), sheet title (18px/600), caption (13px/400 secondary), small label (11px/500 secondary), section caption (12px/500)
+- [x] Create `lib/design_system/tokens/typography.dart` with text styles using SF Pro Display: page title (22px/700), tile title (14px/500), tile date (12px/400 secondary), body (14px/400), button label (16px/600), sheet title (18px/600), caption (13px/400 secondary), small label (11px/500 secondary), section caption (12px/500)
   - Acceptance: `AppTypography.pageTitle` returns a `TextStyle` with fontSize 22 and fontWeight w700
-- [ ] Create `lib/design_system/tokens/gradients.dart` with `primaryGradient` (135deg from primaryDark to primaryLight)
+- [x] Create `lib/design_system/tokens/gradients.dart` with `primaryGradient` (135deg from primaryDark to primaryLight)
   - Acceptance: `AppGradients.primary` returns a `LinearGradient`
-- [ ] Create `lib/design_system/tokens/shadows.dart` with FAB shadow (`0 6px 20px rgba(236,100,112,0.4)`) and handle shadow
+- [x] Create `lib/design_system/tokens/shadows.dart` with FAB shadow (`0 6px 20px rgba(236,100,112,0.4)`) and handle shadow
   - Acceptance: `AppShadows.fab` returns a `BoxShadow` list
 
 #### Theme
