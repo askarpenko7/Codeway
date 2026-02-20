@@ -476,9 +476,9 @@
 ### Tasks
 
 #### Loading States
-- [ ] Add loading shimmer/skeleton to Home screen while history is loading from Hive
+- [x] Add loading shimmer/skeleton to Home screen while history is loading from Hive
   - Acceptance: Brief skeleton state visible on cold start before items appear
-- [ ] Add loading overlay to camera screen while camera is initializing
+- [x] Add loading overlay to camera screen while camera is initializing
   - Acceptance: Camera screen shows loading indicator until preview is ready
 
 #### Transitions

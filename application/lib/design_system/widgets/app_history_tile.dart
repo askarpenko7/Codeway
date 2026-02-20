@@ -12,7 +12,8 @@ import '../tokens/typography.dart';
 /// Row with 48x48 rounded-xs thumbnail, title + date column, and trailing
 /// chevron. Surface background with rounded-md corners.
 ///
-/// Supports [onTap] for navigation and [confirmDismiss] for swipe-to-delete.
+/// Supports [onTap] for navigation and [confirmDismiss] + [onDismissed] for
+/// swipe-to-delete.
 class AppHistoryTile extends StatelessWidget {
   /// Creates a history tile.
   const AppHistoryTile({
@@ -22,6 +23,7 @@ class AppHistoryTile extends StatelessWidget {
     this.heroTag,
     this.onTap,
     this.confirmDismiss,
+    this.onDismissed,
     super.key,
   });
 
@@ -42,9 +44,22 @@ class AppHistoryTile extends StatelessWidget {
 
   /// Called when the tile is swiped to confirm dismissal.
   ///
-  /// Must return `true` to remove the item or `false` to cancel and slide
+  /// Must return `true` to allow the dismiss or `false` to cancel and slide
   /// the tile back into place. When `null`, swipe-to-delete is disabled.
+  ///
+  /// **Important:** This callback should only perform user confirmation (e.g.
+  /// show a dialog). The actual data deletion should be done in [onDismissed],
+  /// which fires after the dismiss animation completes.
   final Future<bool> Function()? confirmDismiss;
+
+  /// Called after the dismiss animation completes (i.e. the user confirmed
+  /// and the tile has been animated off-screen).
+  ///
+  /// Use this to persist the deletion (e.g. remove from database, update
+  /// reactive state). Performing the deletion here rather than in
+  /// [confirmDismiss] avoids race conditions between the dismiss animation
+  /// and reactive widget rebuilds.
+  final VoidCallback? onDismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -95,9 +110,10 @@ class AppHistoryTile extends StatelessWidget {
     if (confirmDismiss == null) return tile;
 
     return Dismissible(
-      key: ValueKey('$title-$date'),
+      key: key ?? ValueKey('$title-$date'),
       direction: DismissDirection.endToStart,
       confirmDismiss: (_) => confirmDismiss!(),
+      onDismissed: onDismissed != null ? (_) => onDismissed!() : null,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),

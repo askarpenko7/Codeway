@@ -39,15 +39,20 @@ class CameraScreen extends GetView<AppCameraController> {
           );
         }
 
-        // Camera initializing.
-        if (!controller.isInitialized.value) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
-          );
-        }
-
-        // Camera ready -- show viewfinder with overlays.
-        return _CameraViewfinder(controller: controller);
+        // Crossfade between loading indicator and camera viewfinder.
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 400),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: controller.isInitialized.value
+              ? _CameraViewfinder(
+                  key: const ValueKey('camera-viewfinder'),
+                  controller: controller,
+                )
+              : const _CameraLoadingState(
+                  key: ValueKey('camera-loading'),
+                ),
+        );
       }),
     );
   }
@@ -60,7 +65,7 @@ class CameraScreen extends GetView<AppCameraController> {
 /// The main camera preview area with top and bottom overlay bars and an
 /// optional real-time face detection overlay.
 class _CameraViewfinder extends StatelessWidget {
-  const _CameraViewfinder({required this.controller});
+  const _CameraViewfinder({required this.controller, super.key});
 
   final AppCameraController controller;
 
@@ -447,6 +452,49 @@ class _CircleButton extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, color: color),
         alignment: Alignment.center,
         child: child,
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Camera loading state
+// =============================================================================
+
+/// Loading state displayed while the camera is initializing.
+///
+/// Shows a centered [CircularProgressIndicator] with a subtle "Initializing
+/// camera..." label on a dark background matching the camera screen's
+/// `backgroundColor`. Used as the "before" child in the [AnimatedSwitcher]
+/// so the transition to the live preview is a smooth crossfade.
+class _CameraLoadingState extends StatelessWidget {
+  const _CameraLoadingState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: CircularProgressIndicator(
+              color: AppColors.primary,
+              strokeWidth: 3,
+            ),
+          ),
+          SizedBox(height: 16),
+          Text(
+            'Initializing camera...',
+            style: TextStyle(
+              fontFamily: '.SF Pro Display',
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

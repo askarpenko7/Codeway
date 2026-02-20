@@ -21,6 +21,47 @@
 - Guard: early return if `isSharing.value` already true (prevent double-tap)
 - Screens show `_SharingOverlay` (semi-transparent black + CircularProgressIndicator) in a Stack when `isSharing` is true
 
+## Bottom Sheet Navigator Pop Issue
+**Root cause**: `showModalBottomSheet` uses `useRootNavigator: true` by default, but button callbacks inside the sheet called `Navigator.of(context).pop()` where `context` resolved to GetX's nested navigator instead of the root navigator. The sheet never received the return value.
+**Fix**: Use `Navigator.of(context, rootNavigator: true)` for pop calls inside bottom sheets.
+**Key pattern**: Always obtain root navigator BEFORE showing the bottom sheet and use that reference for all pop calls inside.
+
+## watchAll() Listener Leak + Delete Race Condition (Home Screen) -- FINAL FIX v4
+**Symptoms**: First delete works. Second delete (after add->delete->add->delete cycle) shows blank screen instead of empty state AND deletion may not persist to Hive.
+
+**Root causes**:
+1. **watchAll() created per-subscriber StreamControllers with manual listener counting** -- When `fenix: true` recreated the HomeController, the old onClose cancelled one subscription while a new onInit created another. The manual `_listenerCount` and `_activeControllers` list got out of sync, leading to orphaned `box.watch()` subscriptions and duplicate event emissions.
+2. **_deletingIds was instance state lost on controller re-creation** -- The `_deletingIds` set that guarded against race conditions was local to each controller instance. When GetX recreated the controller via `fenix: true`, the new instance had an empty set, making the guard ineffective.
+3. **Timing: new controller's stream hadn't emitted initial data when deleteItem was called** -- The dismiss callback captured the old item reference but ran against the new controller instance whose `items` list was still empty.
+
+**Fix (v4) -- two-layer approach**:
+
+**`HistoryRepositoryImpl.watchAll()`** -- rewritten with broadcast pattern:
+- Single shared `StreamController.broadcast` created lazily, reused across all callers
+- `onListen` (first subscriber) sets up ONE `box.watch()` subscription
+- `onCancel` (last subscriber) tears down `box.watch()` AND closes/nulls the broadcast controller
+- Each `watchAll()` call returns a per-subscriber wrapper stream that: (a) subscribes to broadcast, (b) seeds initial snapshot via `_emitInitialSnapshot`, (c) on cancel, unsubscribes from broadcast and closes itself
+- `_emitCurrentState()` pushes to broadcast controller (which fans out to all wrappers)
+- No manual listener counting, no `_activeControllers` list, no sync issues
+
+**`HomeController`** -- simplified:
+- Removed `_deletingIds` set entirely (no longer needed)
+- Removed `_safeRefresh()` method
+- `deleteItem()`: repo.delete() first (in try/catch), then `items.removeWhere()` unconditionally
+- No filtering logic in stream listener -- just `items.value = allItems`
+- The stream will also fire after delete (via box.watch -> broadcast -> wrapper), but assigning the same empty list is idempotent
+
+**Key insight**: The broadcast controller pattern is the correct way to implement `watchAll()` for Hive boxes. It cleanly handles multiple subscribe/cancel cycles without manual reference counting. The `onListen`/`onCancel` callbacks of `StreamController.broadcast` are called exactly when the first/last subscriber joins/leaves, making box.watch() lifecycle management trivial.
+
+## Empty State Not Showing After Deleting Last Item
+**Symptom**: After swiping to delete the last item, the EmptyState widget does not appear. The screen shows a blank area (the Dismissible shrinks the tile to zero height, but the ListView remains rendered because `items.isEmpty` is still `false`).
+
+**Root cause**: In the race-condition-fix version of `deleteItem()`, `items.removeWhere()` was placed AFTER `await _repository.delete(id)`. Because `Dismissible.onDismissed` is a `VoidCallback` (the returned Future is discarded), the `deleteItem` async method yields at the first `await`. Flutter may render one or more frames during this gap. During those frames, the `Obx` still sees `items.isEmpty == false` (the item hasn't been removed from the reactive list yet), so it renders `_HistoryList` with `itemCount: 1`. But the `Dismissible` for that item has already completed its animation and renders as zero-size. The user sees a blank list area. The `items.removeWhere()` fires later (after the await), but by then the `Dismissible`/`ListView` state may be inconsistent, or the user has already perceived the blank state.
+
+**Fix**: Use optimistic UI update pattern -- call `items.removeWhere()` **synchronously** BEFORE any `await`, so the `Obx` rebuilds in the same frame as the `onDismissed` callback and immediately shows `_EmptyState`. Then persist to Hive afterward. If Hive delete fails, roll back the optimistic update by re-inserting the item.
+
+**Key insight**: When working with `Dismissible.onDismissed` (which is a `VoidCallback`, not a `Future`), any data mutations must happen synchronously to avoid blank-state flashes. The async persistence can follow as a background operation.
+
 ## Previous EXIF/Orientation Fixes (for reference)
 - `ImageOrientation.normalize()` writes to `getApplicationCacheDirectory()/normalized/` (not temp)
 - Processing services call `saveOriginal(normalizedPath)` to copy to persistent docs dir

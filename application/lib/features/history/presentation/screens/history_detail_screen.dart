@@ -99,6 +99,10 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
   }
 
   void _showDeleteConfirmation(BuildContext context) {
+    // Use rootNavigator to match showModalBottomSheet's default
+    // useRootNavigator: true.
+    final rootNav = Navigator.of(context, rootNavigator: true);
+
     showAppBottomSheet(
       context,
       child: Column(
@@ -118,7 +122,7 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
             isDanger: true,
             onPressed: () async {
               HapticFeedback.heavyImpact();
-              Navigator.of(context).pop();
+              rootNav.pop();
               final success = await controller.deleteItem();
               Get.offAllNamed(AppRoutes.home);
               if (context.mounted && success) {
@@ -136,7 +140,7 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
           const SizedBox(height: 10),
           AppSecondaryButton(
             label: 'Cancel',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => rootNav.pop(),
           ),
         ],
       ),

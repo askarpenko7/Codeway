@@ -12,6 +12,11 @@ import 'package:application/features/history/domain/repositories/history_reposit
 /// Stores [HistoryItemModel] instances keyed by their UUID [HistoryItem.id].
 /// All public methods convert between the domain entity and the Hive model
 /// via [HistoryItemMapper].
+///
+/// Uses a single shared broadcast [StreamController] for [watchAll] so that
+/// multiple subscribers (or sequential subscribe/cancel cycles) never encounter
+/// a closed controller. The box watcher is set up lazily on the first
+/// subscriber and torn down when the last subscriber cancels.
 class HistoryRepositoryImpl implements HistoryRepository {
   /// Creates a [HistoryRepositoryImpl] backed by the given Hive [box].
   ///
@@ -60,27 +65,94 @@ class HistoryRepositoryImpl implements HistoryRepository {
   // Watch
   // ---------------------------------------------------------------------------
 
+  /// The single shared broadcast stream controller.
+  ///
+  /// Created lazily on the first [watchAll] subscription and kept alive as long
+  /// as at least one subscriber exists. When the last subscriber cancels, the
+  /// controller is closed and set to `null` so a fresh one is created on the
+  /// next subscription.
+  StreamController<List<HistoryItem>>? _broadcastController;
+
+  /// The single Hive box watcher subscription.
+  StreamSubscription<BoxEvent>? _boxSubscription;
+
   @override
   Stream<List<HistoryItem>> watchAll() {
-    // Seed the stream with the current state, then emit on every change.
+    if (_broadcastController == null || _broadcastController!.isClosed) {
+      _broadcastController = StreamController<List<HistoryItem>>.broadcast(
+        onListen: _onFirstListener,
+        onCancel: _onLastCancel,
+      );
+    }
+
+    // Wrap the broadcast stream in a per-subscriber stream that seeds the
+    // current state immediately. This ensures every new subscriber gets the
+    // current snapshot without waiting for the next box change event.
     final controller = StreamController<List<HistoryItem>>();
 
-    // Emit the current snapshot immediately when a listener subscribes.
-    controller.onListen = () async {
-      controller.add(await getAll());
+    // Forward all broadcast events to this subscriber.
+    late final StreamSubscription<List<HistoryItem>> broadcastSub;
+    controller.onListen = () {
+      broadcastSub = _broadcastController!.stream.listen(
+        controller.add,
+        onError: controller.addError,
+      );
+
+      // Seed with current state.
+      _emitInitialSnapshot(controller);
     };
 
-    final subscription = _box.watch().listen((_) async {
-      if (!controller.isClosed) {
-        controller.add(await getAll());
-      }
-    });
-
     controller.onCancel = () {
-      subscription.cancel();
+      broadcastSub.cancel();
       controller.close();
     };
 
     return controller.stream;
+  }
+
+  /// Called by the broadcast controller when its first listener subscribes.
+  /// Sets up the Hive box watcher.
+  void _onFirstListener() {
+    _boxSubscription?.cancel();
+    _boxSubscription = _box.watch().listen((_) {
+      _emitCurrentState();
+    });
+  }
+
+  /// Called by the broadcast controller when its last listener cancels.
+  /// Tears down the Hive box watcher and the broadcast controller.
+  void _onLastCancel() {
+    _boxSubscription?.cancel();
+    _boxSubscription = null;
+    // Close and null out the broadcast controller so a fresh one is created
+    // on the next watchAll() call.
+    _broadcastController?.close();
+    _broadcastController = null;
+  }
+
+  /// Emits the current state of the box into the given [controller].
+  Future<void> _emitInitialSnapshot(
+    StreamController<List<HistoryItem>> controller,
+  ) async {
+    if (!controller.isClosed) {
+      final items = await getAll();
+      if (!controller.isClosed) {
+        controller.add(items);
+      }
+    }
+  }
+
+  /// Reads the current box state and pushes it to the broadcast controller.
+  Future<void> _emitCurrentState() async {
+    if (_broadcastController != null &&
+        !_broadcastController!.isClosed &&
+        _broadcastController!.hasListener) {
+      final allItems = await getAll();
+      if (_broadcastController != null &&
+          !_broadcastController!.isClosed &&
+          _broadcastController!.hasListener) {
+        _broadcastController!.add(allItems);
+      }
+    }
   }
 }

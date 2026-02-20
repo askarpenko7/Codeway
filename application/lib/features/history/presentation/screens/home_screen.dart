@@ -32,11 +32,7 @@ class HomeScreen extends GetView<HomeController> {
                 Expanded(
                   child: Obx(() {
                     if (controller.isLoading.value) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.primary,
-                        ),
-                      );
+                      return const _LoadingSkeleton();
                     }
 
                     if (controller.items.isEmpty) {
@@ -50,6 +46,8 @@ class HomeScreen extends GetView<HomeController> {
                       onItemTap: _onItemTap,
                       onConfirmDismiss: (item) =>
                           _showDeleteConfirmation(context, item),
+                      onItemDismissed: (item) =>
+                          _handleItemDismissed(context, item),
                     );
                   }),
                 ),
@@ -82,15 +80,16 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   void _showCaptureModal(BuildContext context) {
+    final rootNav = Navigator.of(context, rootNavigator: true);
     showAppBottomSheet(
       context,
       child: CaptureModal(
         onCameraTap: () {
-          Navigator.of(context).pop();
+          rootNav.pop();
           Get.toNamed(AppRoutes.camera);
         },
         onGalleryTap: () async {
-          Navigator.of(context).pop();
+          rootNav.pop();
           final picker = ImagePicker();
           final image = await picker.pickImage(source: ImageSource.gallery);
           if (image != null) {
@@ -105,10 +104,25 @@ class HomeScreen extends GetView<HomeController> {
   // Delete confirmation
   // ---------------------------------------------------------------------------
 
+  /// Shows a delete confirmation bottom sheet.
+  ///
+  /// Returns `true` if the user confirmed deletion, `false` otherwise.
+  /// This method **only** handles user confirmation; the actual data deletion
+  /// must be performed separately in [_handleItemDismissed] which runs after
+  /// the [Dismissible] animation completes. This separation avoids a race
+  /// condition where modifying the reactive [items] list inside
+  /// [Dismissible.confirmDismiss] triggers an [Obx] rebuild that tears down
+  /// the [Dismissible] mid-lifecycle.
   Future<bool> _showDeleteConfirmation(
     BuildContext context,
     HistoryItem item,
   ) async {
+    // Use rootNavigator to match showModalBottomSheet's default
+    // useRootNavigator: true. Without this, Navigator.of(context) may find
+    // GetX's nested navigator instead of the root navigator, causing pop()
+    // to dismiss the wrong route and returning null instead of true.
+    final rootNav = Navigator.of(context, rootNavigator: true);
+
     final confirmed = await showAppBottomSheet<bool>(
       context,
       child: Column(
@@ -128,27 +142,42 @@ class HomeScreen extends GetView<HomeController> {
             isDanger: true,
             onPressed: () {
               HapticFeedback.heavyImpact();
-              Navigator.of(context).pop(true);
+              rootNav.pop(true);
             },
           ),
           const SizedBox(height: 10),
           AppSecondaryButton(
             label: 'Cancel',
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => rootNav.pop(false),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
-      await controller.deleteItem(item.id);
-      if (context.mounted) {
-        showAppSnackbar(context, 'Item deleted');
-      }
-      return true;
-    }
+    return confirmed == true;
+  }
 
-    return false;
+  /// Called after the [Dismissible] animation finishes (the tile has been
+  /// swiped off-screen). Persists the deletion to the repository, removes
+  /// associated files, and shows a confirmation snackbar.
+  ///
+  /// This is invoked from a [VoidCallback] (Dismissible.onDismissed) so the
+  /// returned Future is fire-and-forget. Any errors must be caught here to
+  /// prevent unhandled async exceptions from silently aborting the deletion.
+  Future<void> _handleItemDismissed(
+    BuildContext context,
+    HistoryItem item,
+  ) async {
+    try {
+      await controller.deleteItem(item.id);
+    } catch (_) {
+      // Deletion errors are already handled inside deleteItem. This
+      // catch prevents unhandled exceptions from propagating as
+      // fire-and-forget futures.
+    }
+    if (context.mounted) {
+      showAppSnackbar(context, 'Item deleted');
+    }
   }
 }
 
@@ -212,11 +241,13 @@ class _HistoryList extends StatelessWidget {
     required this.items,
     required this.onItemTap,
     required this.onConfirmDismiss,
+    required this.onItemDismissed,
   });
 
   final List<HistoryItem> items;
   final void Function(HistoryItem item) onItemTap;
   final Future<bool> Function(HistoryItem item) onConfirmDismiss;
+  final void Function(HistoryItem item) onItemDismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -240,6 +271,7 @@ class _HistoryList extends StatelessWidget {
           heroTag: 'history-thumbnail-${item.id}',
           onTap: () => onItemTap(item),
           confirmDismiss: () => onConfirmDismiss(item),
+          onDismissed: () => onItemDismissed(item),
         );
       },
     );
@@ -262,5 +294,139 @@ class _HistoryList extends StatelessWidget {
       'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+// =============================================================================
+// Loading skeleton
+// =============================================================================
+
+/// Skeleton placeholder shown while history items are loading from Hive.
+///
+/// Displays 4 pulsing skeleton tiles that match the shape and layout of
+/// [AppHistoryTile], giving users immediate visual feedback on cold start.
+class _LoadingSkeleton extends StatefulWidget {
+  const _LoadingSkeleton();
+
+  @override
+  State<_LoadingSkeleton> createState() => _LoadingSkeletonState();
+}
+
+class _LoadingSkeletonState extends State<_LoadingSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat(reverse: true);
+    _opacity = Tween<double>(
+      begin: 0.3,
+      end: 0.7,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _opacity,
+      builder: (context, child) {
+        return Opacity(opacity: _opacity.value, child: child);
+      },
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(
+          left: AppSpacing.lg,
+          right: AppSpacing.lg,
+          top: AppSpacing.sm,
+          bottom: 100,
+        ),
+        itemCount: 4,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, _) => const _SkeletonTile(),
+      ),
+    );
+  }
+}
+
+/// A single skeleton tile matching the dimensions and shape of [AppHistoryTile].
+///
+/// Layout: 48x48 rounded thumbnail placeholder, two text-line placeholders
+/// (title + date), and a trailing chevron-sized placeholder -- all using
+/// [AppColors.surfaceContainer] on an [AppColors.surface] background.
+class _SkeletonTile extends StatelessWidget {
+  const _SkeletonTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 14,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadii.md,
+      ),
+      child: Row(
+        children: [
+          // Thumbnail placeholder
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainer,
+              borderRadius: AppRadii.xs,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          // Title + date placeholders
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 120,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 80,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainer,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Chevron placeholder
+          Container(
+            width: 20,
+            height: 20,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceContainer,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

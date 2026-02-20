@@ -77,6 +77,10 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
   }
 
   void _showDeleteConfirmation(BuildContext context) {
+    // Use rootNavigator to match showModalBottomSheet's default
+    // useRootNavigator: true.
+    final rootNav = Navigator.of(context, rootNavigator: true);
+
     showAppBottomSheet(
       context,
       child: Column(
@@ -95,7 +99,7 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
             label: 'Delete Permanently',
             isDanger: true,
             onPressed: () async {
-              Navigator.of(context).pop();
+              rootNav.pop();
               final success = await controller.deleteItem();
               Get.offAllNamed(AppRoutes.home);
               if (context.mounted && success) {
@@ -111,7 +115,7 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
           const SizedBox(height: 10),
           AppSecondaryButton(
             label: 'Cancel',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => rootNav.pop(),
           ),
         ],
       ),

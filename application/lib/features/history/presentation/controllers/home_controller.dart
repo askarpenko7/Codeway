@@ -56,7 +56,8 @@ class HomeController extends GetxController {
   /// Called as a safety net when returning to the home screen to ensure the
   /// list is up-to-date even if a stream event was missed.
   Future<void> refreshItems() async {
-    items.value = await _repository.getAll();
+    final allItems = await _repository.getAll();
+    items.value = allItems;
     isLoading.value = false;
   }
 
@@ -72,19 +73,63 @@ class HomeController extends GetxController {
 
   /// Deletes the history item with [id] from the repository and removes all
   /// associated files (input, output, thumbnail, PDF) from disk.
+  ///
+  /// The reactive [items] list is updated **synchronously** (before any
+  /// `await`) so the UI reflects the deletion in the same frame as the
+  /// [Dismissible.onDismissed] callback. This prevents a blank-list flash
+  /// where the [Dismissible] has animated the tile off-screen but the
+  /// [Obx] still renders [_HistoryList] because `items.isEmpty` is false.
+  ///
+  /// Hive persistence follows immediately after. If the Hive delete fails,
+  /// the item is re-inserted into the reactive list as a rollback so it
+  /// reappears in the UI.
+  ///
+  /// File cleanup is best-effort; failures do not prevent the deletion from
+  /// being considered successful.
   Future<void> deleteItem(String id) async {
+    // Look up the item from the local list synchronously so we can remove
+    // it from the reactive list and collect file paths without yielding.
     final item = items.firstWhereOrNull((e) => e.id == id);
-    if (item == null) return;
 
-    // Collect all file paths associated with this item.
+    // Collect all file paths BEFORE any mutations.
     final paths = <String>[
-      item.inputImagePath,
-      ?item.outputImagePath,
-      ?item.thumbnailPath,
-      ?item.pdfPath,
+      ?item?.inputImagePath,
+      ?item?.outputImagePath,
+      ?item?.thumbnailPath,
+      ?item?.pdfPath,
     ];
 
-    await _repository.delete(id);
-    await _fileStorageService.deleteFiles(paths);
+    // *** UPDATE THE UI FIRST (synchronous) ***
+    // Remove from the reactive list immediately so that the Obx rebuild
+    // triggered by Dismissible.onDismissed sees an empty list and switches
+    // to the EmptyState widget without a blank-area flash.
+    items.removeWhere((e) => e.id == id);
+
+    // *** THEN PERSIST ***
+    // Always call repository.delete() regardless of whether the item was
+    // found in the local list. This ensures the Hive record is removed
+    // and the item will not reappear after an app restart.
+    try {
+      await _repository.delete(id);
+    } catch (_) {
+      // If Hive delete fails, roll back the optimistic UI update so the
+      // item reappears and the user can retry.
+      if (item != null) {
+        items.add(item);
+        items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      }
+      return;
+    }
+
+    // File cleanup is best-effort; failures must not prevent the deletion
+    // from being considered successful.
+    if (paths.isNotEmpty) {
+      try {
+        await _fileStorageService.deleteFiles(paths);
+      } catch (_) {
+        // Silently ignore file cleanup errors. The Hive record is already
+        // deleted, so the item will not reappear.
+      }
+    }
   }
 }
