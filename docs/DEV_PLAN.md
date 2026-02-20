@@ -212,9 +212,9 @@
 ### Tasks
 
 #### Capture Modal
-- [ ] Create `lib/features/capture/presentation/screens/capture_modal.dart` as a bottom sheet widget with: "Choose Source" title, Camera option tile (camera icon + "Camera" label), Gallery option tile (image icon + "Gallery" label); uses AppBottomSheet, AppOptionTile
+- [x] Create `lib/features/capture/presentation/screens/capture_modal.dart` as a bottom sheet widget with: "Choose Source" title, Camera option tile (camera icon + "Camera" label), Gallery option tile (image icon + "Gallery" label); uses AppBottomSheet, AppOptionTile
   - Acceptance: Modal displays two options matching v6 "Capture Modal" design
-- [ ] Wire FAB on Home screen to `showAppBottomSheet` displaying `CaptureModal`; Camera option navigates to camera screen; Gallery option opens `ImagePicker.pickImage(source: ImageSource.gallery)` and navigates to processing with selected path
+- [x] Wire FAB on Home screen to `showAppBottomSheet` displaying `CaptureModal`; Camera option navigates to camera screen; Gallery option opens `ImagePicker.pickImage(source: ImageSource.gallery)` and navigates to processing with selected path
   - Acceptance: FAB opens modal; Gallery option opens system picker and navigates to processing on selection
 
 #### Camera Screen

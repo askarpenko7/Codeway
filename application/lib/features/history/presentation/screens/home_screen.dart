@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:application/app/routes.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
+import 'package:application/features/capture/presentation/screens/capture_modal.dart';
 import 'package:application/features/history/domain/entities/history_item.dart';
 import 'package:application/features/history/presentation/controllers/home_controller.dart';
 
@@ -78,17 +80,19 @@ class HomeScreen extends GetView<HomeController> {
   void _showCaptureModal(BuildContext context) {
     showAppBottomSheet(
       context,
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Choose Source', style: AppTypography.sheetTitle),
-          SizedBox(height: AppSpacing.md),
-          Text(
-            'Capture or gallery options will appear here.',
-            style: AppTypography.sheetBody,
-          ),
-        ],
+      child: CaptureModal(
+        onCameraTap: () {
+          Navigator.of(context).pop();
+          Get.toNamed(AppRoutes.camera);
+        },
+        onGalleryTap: () async {
+          Navigator.of(context).pop();
+          final picker = ImagePicker();
+          final image = await picker.pickImage(source: ImageSource.gallery);
+          if (image != null) {
+            Get.toNamed(AppRoutes.processing, arguments: image.path);
+          }
+        },
       ),
     );
   }
