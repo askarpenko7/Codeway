@@ -45,12 +45,6 @@ class DocumentResultController extends GetxController {
   /// "Done" button.
   final RxBool isSaved = false.obs;
 
-  /// Whether the share sheet is currently being prepared / shown.
-  ///
-  /// Used by the UI to display a loading indicator while the system share
-  /// sheet is loading (noticeable delay on first invocation).
-  final RxBool isSharing = false.obs;
-
   /// The history item ID, set after saving to history or when loaded from
   /// an existing history item.
   String? _historyItemId;
@@ -141,26 +135,12 @@ class DocumentResultController extends GetxController {
 
   /// Shares the PDF file (or the output image if no PDF) using the system
   /// share sheet.
-  ///
-  /// Sets [isSharing] to `true` while the share sheet is being prepared
-  /// so the UI can display a loading indicator. A single-frame delay after
-  /// setting the flag ensures the overlay renders before the blocking
-  /// [Share.shareXFiles] call suspends the isolate.
   Future<void> shareItem() async {
     final current = result.value;
-    if (current == null || isSharing.value) return;
+    if (current == null) return;
 
-    isSharing.value = true;
-
-    // Yield one frame so the Obx overlay can render before the blocking call.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-
-    try {
-      final filePath = current.pdfPath ?? current.outputPath;
-      await ShareHelper.shareFile(filePath);
-    } finally {
-      isSharing.value = false;
-    }
+    final filePath = current.pdfPath ?? current.outputPath;
+    await ShareHelper.shareFile(filePath);
   }
 
   /// Saves the original input image to the device photo gallery.
@@ -214,6 +194,23 @@ class DocumentResultController extends GetxController {
     if (pdfPath == null) return;
 
     await OpenFilex.open(pdfPath);
+  }
+
+  /// Navigates to the full-screen text viewer with the extracted text.
+  void viewText() {
+    final text = extractedText;
+    if (text.isEmpty) return;
+
+    Get.toNamed(AppRoutes.textViewer, arguments: text);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Extracted text
+  // ---------------------------------------------------------------------------
+
+  /// The full recognized text from OCR, or empty string if unavailable.
+  String get extractedText {
+    return result.value?.metadata['recognizedText'] as String? ?? '';
   }
 
   // ---------------------------------------------------------------------------

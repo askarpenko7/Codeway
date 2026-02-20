@@ -191,6 +191,7 @@ class DocumentProcessingService {
         'textLength': recognizedText.text.length,
         'pageCount': 1,
         'pageTitle': title,
+        'recognizedText': recognizedText.text,
       },
     );
   }

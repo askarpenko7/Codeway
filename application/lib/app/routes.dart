@@ -4,7 +4,9 @@ import 'package:application/features/capture/presentation/bindings/camera_bindin
 import 'package:application/features/capture/presentation/screens/camera_screen.dart';
 import 'package:application/features/face_flow/presentation/bindings/face_result_binding.dart';
 import 'package:application/features/document_flow/presentation/bindings/document_result_binding.dart';
+import 'package:application/features/document_flow/presentation/bindings/text_viewer_binding.dart';
 import 'package:application/features/document_flow/presentation/screens/document_result_screen.dart';
+import 'package:application/features/document_flow/presentation/screens/text_viewer_screen.dart';
 import 'package:application/features/face_flow/presentation/bindings/preview_binding.dart';
 import 'package:application/features/face_flow/presentation/screens/face_result_screen.dart';
 import 'package:application/features/face_flow/presentation/screens/full_screen_preview.dart';
@@ -47,6 +49,10 @@ abstract class AppRoutes {
   /// Full-screen face preview with pinch-to-zoom and B&W toggle.
   static const fullScreenPreview = '/full-screen-preview';
 
+  // ── Text Viewer ──────────────────────────────────────────────────────────
+  /// Full-screen viewer for OCR-extracted text.
+  static const textViewer = '/text-viewer';
+
   // ── Page definitions ─────────────────────────────────────────────────────
 
   /// All [GetPage] entries for the application.
@@ -81,6 +87,11 @@ abstract class AppRoutes {
       name: fullScreenPreview,
       page: () => const FullScreenPreviewScreen(),
       binding: PreviewBinding(),
+    ),
+    GetPage(
+      name: textViewer,
+      page: () => const TextViewerScreen(),
+      binding: TextViewerBinding(),
     ),
   ];
 }

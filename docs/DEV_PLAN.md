@@ -411,12 +411,12 @@
   - Acceptance: Screen matches v6 "Document Result" design; metadata shows actual file size
 
 ### Verification
-- [ ] Before/After slider is draggable and clips images correctly
-- [ ] Face Result screen displays with all elements matching v6
+- [x] Before/After slider is draggable and clips images correctly
+- [x] Face Result screen displays with all elements matching v6
 - [x] Full-screen preview supports pinch-to-zoom and B&W toggle
-- [ ] Document Result screen displays PDF metadata correctly
-- [ ] "Done" button saves to history; "Open PDF" opens external viewer
-- [ ] Share/Save/Delete actions work from both result screens
+- [x] Document Result screen displays PDF metadata correctly
+- [x] "Done" button saves to history; "Open PDF" opens external viewer
+- [x] Share/Save/Delete actions work from both result screens
 
 ---
 
@@ -428,17 +428,17 @@
 
 ### Tasks
 
-- [ ] Extend `ProcessingResult` to include `String? extractedText` field populated during document processing
+- [x] Extend `ProcessingResult` to include `String? extractedText` field populated during document processing
   - Acceptance: Document processing results include extracted text string
-- [ ] Add an "Extracted Text" expandable section below the PDF badge on the Document Result screen: tap to expand/collapse, shows recognized text in a scrollable container with monospace-style font, "Copy Text" icon button in section header
+- [x] Add an "Extracted Text" expandable section below the PDF badge on the Document Result screen: tap to expand/collapse, shows recognized text in a scrollable container with monospace-style font, "Copy Text" icon button in section header
   - Acceptance: Section shows extracted text; tapping copy copies to clipboard with confirmation snackbar
-- [ ] Implement clipboard copy using `Clipboard.setData()` with success snackbar "Text copied to clipboard"
+- [x] Implement clipboard copy using `Clipboard.setData()` with success snackbar "Text copied to clipboard"
   - Acceptance: Pasting after copy produces the extracted text
 
 ### Verification
-- [ ] Document result screen shows extracted text section
-- [ ] Text is readable and scrollable for long documents
-- [ ] Copy to clipboard works end-to-end
+- [x] Document result screen shows extracted text section
+- [x] Text is readable and scrollable for long documents
+- [x] Copy to clipboard works end-to-end
 
 ---
 

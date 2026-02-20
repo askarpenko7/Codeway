@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -19,10 +20,10 @@ import 'package:application/features/document_flow/presentation/controllers/docu
 ///
 /// Features:
 /// - [AppTopBar] with "PDF Created" title and back button
-/// - Document thumbnail preview (fallback to [AppPdfBadge] if file missing)
+/// - Document thumbnail preview with fullscreen expand button to open PDF
 /// - Document title (22px/700)
 /// - Metadata line ("1 page - {size} KB" or "1 page - {size} KB - {date}")
-/// - [AppActionBar] with Share, Save, View, and Delete actions
+/// - [AppActionBar] with View Text, Share, Save, and Delete actions
 /// - "Done" primary button (only for new results)
 class DocumentResultScreen extends GetView<DocumentResultController> {
   const DocumentResultScreen({super.key});
@@ -38,25 +39,23 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
             return _NotFoundState(onGoBack: () => Get.back());
           }
 
-          return Stack(
-            children: [
-              _DocumentResultLayout(
-                title: controller.title.value,
-                outputPath: result.outputPath,
-                pageCount: controller.pageCount,
-                fileSizeKb: controller.fileSizeKb,
-                createdAt: controller.isSaved.value
-                    ? controller.createdAt.value
-                    : null,
-                isSaved: controller.isSaved.value,
-                onShare: controller.shareItem,
-                onSave: () => _handleSave(context),
-                onDelete: () => _showDeleteConfirmation(context),
-                onView: () => _navigateToPreview(result.outputPath),
-                onDone: controller.saveToHistory,
-              ),
-              if (controller.isSharing.value) const _SharingOverlay(),
-            ],
+          return _DocumentResultLayout(
+            title: controller.title.value,
+            outputPath: result.outputPath,
+            pageCount: controller.pageCount,
+            fileSizeKb: controller.fileSizeKb,
+            createdAt: controller.isSaved.value
+                ? controller.createdAt.value
+                : null,
+            isSaved: controller.isSaved.value,
+            hasExtractedText: controller.extractedText.isNotEmpty,
+            hasPdf: controller.hasPdf,
+            onViewText: controller.viewText,
+            onOpenPdf: controller.openPdf,
+            onShare: controller.shareItem,
+            onSave: () => _handleSave(context),
+            onDelete: () => _showDeleteConfirmation(context),
+            onDone: controller.saveToHistory,
           );
         }),
       ),
@@ -118,19 +117,6 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
       ),
     );
   }
-
-  void _navigateToPreview(String outputPath) {
-    if (!File(outputPath).existsSync()) return;
-
-    Get.toNamed(
-      AppRoutes.fullScreenPreview,
-      arguments: <String, dynamic>{
-        'inputPath': outputPath,
-        'outputPath': outputPath,
-        'hideToggle': true,
-      },
-    );
-  }
 }
 
 // =============================================================================
@@ -181,8 +167,8 @@ class _NotFoundState extends StatelessWidget {
 /// Main layout for the Document Result screen.
 ///
 /// Adapts between new result (with "Done" button) and from-history (without).
-/// Matches the v6 Figma "Document Result" centered layout: document thumbnail,
-/// title, metadata, action bar (Share, Save, View, Delete), optional "Done" button.
+/// Matches the v6 Figma "Document Result" centered layout: document thumbnail
+/// with expand button, title, metadata, action bar, optional "Done" button.
 class _DocumentResultLayout extends StatelessWidget {
   const _DocumentResultLayout({
     required this.title,
@@ -191,10 +177,13 @@ class _DocumentResultLayout extends StatelessWidget {
     this.fileSizeKb,
     this.createdAt,
     required this.isSaved,
+    required this.hasExtractedText,
+    required this.hasPdf,
+    required this.onViewText,
+    required this.onOpenPdf,
     required this.onShare,
     required this.onSave,
     required this.onDelete,
-    required this.onView,
     required this.onDone,
   });
 
@@ -208,10 +197,13 @@ class _DocumentResultLayout extends StatelessWidget {
   /// The creation date. Shown in metadata when the item is from history.
   final DateTime? createdAt;
   final bool isSaved;
+  final bool hasExtractedText;
+  final bool hasPdf;
+  final VoidCallback onViewText;
+  final VoidCallback onOpenPdf;
   final VoidCallback onShare;
   final VoidCallback onSave;
   final VoidCallback onDelete;
-  final VoidCallback onView;
   final VoidCallback onDone;
 
   @override
@@ -234,11 +226,11 @@ class _DocumentResultLayout extends StatelessWidget {
                   const SizedBox(height: 10),
                 ],
 
-                // Document preview (full-width, 3:4 aspect ratio)
-                // Tap opens full-screen preview.
-                GestureDetector(
-                  onTap: onView,
-                  child: _DocumentThumbnail(outputPath: outputPath),
+                // Document preview with expand button to open PDF
+                _DocumentThumbnailWithExpand(
+                  outputPath: outputPath,
+                  hasPdf: hasPdf,
+                  onOpenPdf: onOpenPdf,
                 ),
 
                 // Document title + metadata (centered)
@@ -275,15 +267,17 @@ class _DocumentResultLayout extends StatelessWidget {
   Widget _buildActionBar() {
     return AppActionBar(
       items: [
-        ActionBarItem(
-          icon: const Icon(
-            Icons.open_in_full_rounded,
-            color: AppColors.textPrimary,
-            size: 20,
+        // View Text -- only shown when extracted text is available
+        if (hasExtractedText)
+          ActionBarItem(
+            icon: const Icon(
+              Icons.article_outlined,
+              color: AppColors.textPrimary,
+              size: 20,
+            ),
+            label: 'View Text',
+            onTap: onViewText,
           ),
-          label: 'View',
-          onTap: onView,
-        ),
         ActionBarItem(
           icon: const Icon(
             Icons.share_outlined,
@@ -330,15 +324,21 @@ class _DocumentResultLayout extends StatelessWidget {
   }
 }
 
-/// Full-width preview of the processed document image.
+/// Full-width preview of the processed document image with an expand button
+/// overlaid at the bottom-right corner.
 ///
-/// Displays the output image in a 3:4 aspect ratio container with rounded
-/// corners, matching the size of the face result's [BeforeAfterSlider].
+/// Tapping the expand button opens the PDF in the system document viewer.
 /// Falls back to [AppPdfBadge] if the image file does not exist.
-class _DocumentThumbnail extends StatelessWidget {
-  const _DocumentThumbnail({required this.outputPath});
+class _DocumentThumbnailWithExpand extends StatelessWidget {
+  const _DocumentThumbnailWithExpand({
+    required this.outputPath,
+    required this.hasPdf,
+    required this.onOpenPdf,
+  });
 
   final String outputPath;
+  final bool hasPdf;
+  final VoidCallback onOpenPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -352,33 +352,47 @@ class _DocumentThumbnail extends StatelessWidget {
       aspectRatio: 3 / 4,
       child: ClipRRect(
         borderRadius: AppRadii.md,
-        child: Container(
-          color: AppColors.surfaceContainer,
-          child: Image.file(
-            file,
-            fit: BoxFit.contain,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Semi-transparent overlay with a centered spinner, shown while the system
-/// share sheet is being prepared.
-class _SharingOverlay extends StatelessWidget {
-  const _SharingOverlay();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Color(0x80000000),
-      child: SizedBox.expand(
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Container(
+              color: AppColors.surfaceContainer,
+              child: Image.file(
+                file,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                height: double.infinity,
+                errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
+              ),
+            ),
+            // Expand button (bottom-right) -- opens PDF in system viewer
+            if (hasPdf)
+              Positioned(
+                bottom: 12,
+                right: 12,
+                child: GestureDetector(
+                  onTap: onOpenPdf,
+                  child: ClipOval(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0x80000000),
+                        ),
+                        child: const Icon(
+                          Icons.fullscreen_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

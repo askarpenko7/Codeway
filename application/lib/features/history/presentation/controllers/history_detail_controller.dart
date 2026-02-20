@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:gal/gal.dart';
 import 'package:open_filex/open_filex.dart';
 
+import 'package:application/app/routes.dart';
 import 'package:application/core/services/file_storage_service.dart';
 import 'package:application/core/utils/share_helper.dart';
 import 'package:application/features/history/domain/entities/history_item.dart';
@@ -33,12 +34,6 @@ class HistoryDetailController extends GetxController {
 
   /// Whether the item is currently being loaded.
   final RxBool isLoading = true.obs;
-
-  /// Whether the share sheet is currently being prepared / shown.
-  ///
-  /// Used by the UI to display a loading indicator while the system share
-  /// sheet is loading (noticeable delay on first invocation).
-  final RxBool isSharing = false.obs;
 
   // ---------------------------------------------------------------------------
   // Lifecycle
@@ -93,28 +88,14 @@ class HistoryDetailController extends GetxController {
 
   /// Shares the result file (output image for face, PDF for document) using
   /// the system share sheet.
-  ///
-  /// Sets [isSharing] to `true` while the share sheet is being prepared
-  /// so the UI can display a loading indicator. A single-frame delay after
-  /// setting the flag ensures the overlay renders before the blocking
-  /// [Share.shareXFiles] call suspends the isolate.
   Future<void> shareItem() async {
     final current = item.value;
-    if (current == null || isSharing.value) return;
+    if (current == null) return;
 
     final filePath = _shareableFilePath(current);
     if (filePath == null) return;
 
-    isSharing.value = true;
-
-    // Yield one frame so the Obx overlay can render before the blocking call.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-
-    try {
-      await ShareHelper.shareFile(filePath);
-    } finally {
-      isSharing.value = false;
-    }
+    await ShareHelper.shareFile(filePath);
   }
 
   /// Saves the result image to the device photo gallery.
@@ -151,6 +132,17 @@ class HistoryDetailController extends GetxController {
     if (pdfPath == null || !await File(pdfPath).exists()) return;
 
     await OpenFilex.open(pdfPath);
+  }
+
+  /// Navigates to the full-screen text viewer with the extracted text.
+  void viewText() {
+    final current = item.value;
+    if (current == null) return;
+
+    final text = current.metadata?['recognizedText'] as String? ?? '';
+    if (text.isEmpty) return;
+
+    Get.toNamed(AppRoutes.textViewer, arguments: text);
   }
 
   // ---------------------------------------------------------------------------

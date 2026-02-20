@@ -36,25 +36,20 @@ class FaceResultScreen extends GetView<FaceResultController> {
             return _NotFoundState(onGoBack: () => Get.back());
           }
 
-          return Stack(
-            children: [
-              _FaceResultLayout(
-                inputPath: result.inputPath,
-                outputPath: result.outputPath,
-                // Only show date for items loaded from history (already saved).
-                createdAt: controller.isSaved.value
-                    ? controller.createdAt.value
-                    : null,
-                isSaved: controller.isSaved.value,
-                onShare: controller.shareItem,
-                onSave: () => _handleSave(context),
-                onDelete: () => _showDeleteConfirmation(context),
-                onDone: controller.saveToHistory,
-                onExpand: () =>
-                    _navigateToPreview(result.inputPath, result.outputPath),
-              ),
-              if (controller.isSharing.value) const _SharingOverlay(),
-            ],
+          return _FaceResultLayout(
+            inputPath: result.inputPath,
+            outputPath: result.outputPath,
+            // Only show date for items loaded from history (already saved).
+            createdAt: controller.isSaved.value
+                ? controller.createdAt.value
+                : null,
+            isSaved: controller.isSaved.value,
+            onShare: controller.shareItem,
+            onSave: () => _handleSave(context),
+            onDelete: () => _showDeleteConfirmation(context),
+            onDone: controller.saveToHistory,
+            onExpand: () =>
+                _navigateToPreview(result.inputPath, result.outputPath),
           );
         }),
       ),
@@ -279,24 +274,6 @@ class _FaceResultLayout extends StatelessWidget {
           onTap: onDelete,
         ),
       ],
-    );
-  }
-}
-
-/// Semi-transparent overlay with a centered spinner, shown while the system
-/// share sheet is being prepared.
-class _SharingOverlay extends StatelessWidget {
-  const _SharingOverlay();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Color(0x80000000),
-      child: SizedBox.expand(
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      ),
     );
   }
 }
