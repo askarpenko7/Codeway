@@ -1,0 +1,60 @@
+# Feature Implementation Details
+
+## Processing Feature (M5)
+- `ProcessingStep` enum: `lib/features/processing/domain/models/processing_step.dart`
+  - 10 values: detecting, analyzing, cropping, filtering, compositing, edgeDetecting, transforming, enhancing, generatingPdf, saving
+  - Each has `label` getter returning human-readable string (e.g. "Detecting content...")
+  - Uses Dart 3 switch expression on `this`
+- `ProcessingResult` class: `lib/features/processing/domain/models/processing_result.dart`
+  - Immutable data class with const constructor
+  - Fields: type (ProcessingType), inputPath, outputPath, thumbnailPath?, pdfPath?, metadata (Map)
+  - NOT an entity (no id, no copyWith, no equality override) -- it's a transient pipeline output
+- `ContentDetector` service: `lib/features/processing/data/services/content_detector.dart`
+  - Concrete class (not abstract) -- similar pattern to FileStorageService/PermissionService
+  - Constructor accepts optional FaceDetector/TextRecognizer for testing
+  - `detect(imagePath)` runs face detection + text recognition concurrently via Future.wait
+  - Priority: faces > text > default document
+  - `dispose()` closes both ML Kit detectors
+  - Uses InputImage.fromFilePath (not fromFile)
+- `ProcessingController`: `lib/features/processing/presentation/controllers/processing_controller.dart`
+  - Constructor takes `ContentDetector` + `FaceProcessingService` (injected via binding)
+  - Reactive state: currentStep (Rx<ProcessingStep>), progress (RxDouble 0-1), isCancelled, hasError, errorMessage, errorType, detectedType (Rx<ProcessingType?>)
+  - `imagePath` from `Get.arguments` (String) in `onInit()`
+  - `start()` runs detection, then face pipeline or document placeholder, navigates to result route on success
+  - Face pipeline: calls `FaceProcessingService.process()` with progress callback
+  - Catches `NoFacesDetectedException` -> sets errorType to "no_faces"
+  - Error types: "no_faces", "no_text", "generic"
+  - `retryAsDocument()` / `retryAsFace()` use `_forcedType` to skip detection
+  - `cancel()` sets isCancelled and navigates home with `Get.offAllNamed`
+  - `pickAnotherImage()` uses `Get.back()`
+  - Disposes ContentDetector + FaceProcessingService in `onClose()`
+- `ProcessingBinding`: `lib/features/processing/presentation/bindings/processing_binding.dart`
+  - Registers ContentDetector, DetectFacesUseCase, FaceProcessingService, ProcessingController (all lazyPut)
+  - FaceProcessingService gets DetectFacesUseCase + FileStorageService (from InitialBinding)
+- `ProcessingScreen`: `lib/features/processing/presentation/screens/processing_screen.dart`
+  - `GetView<ProcessingController>`, uses `Obx` for reactive state switching
+  - Four states via switch on errorType: in-progress, error (generic), no_faces, no_text
+  - In-progress state: _ImageThumbnail, "Processing...", AppProgressBar, step label, Cancel
+  - Error state: AppStateIcon.error, "Processing Failed", Retry/Pick Another/Go Home
+  - No-faces state: AppStateIcon.muted (person_off_outlined), "No Faces Detected"
+  - No-text state: AppStateIcon.muted (content_paste_off_outlined), "No Text Found"
+
+## Face Flow (M6)
+- `DetectedFace` model: `lib/features/face_flow/domain/models/detected_face.dart`
+  - Fields: `Rect boundingBox`, `double confidence` (default 1.0)
+  - Uses `dart:ui` Rect, const constructor, equality/hashCode overridden
+- `DetectFacesUseCase`: `lib/features/face_flow/domain/usecases/detect_faces_usecase.dart`
+  - Wraps ML Kit FaceDetector, accuracy mode, returns List<DetectedFace>
+  - `call(imagePath)` validates file exists, uses InputImage.fromFilePath
+  - `dispose()` closes FaceDetector
+- `FaceProcessingService`: `lib/features/face_flow/data/services/face_processing_service.dart`
+  - Concrete class, constructor takes DetectFacesUseCase + FileStorageService
+  - `process(imagePath, {onProgress})` orchestrates full pipeline
+  - Pipeline: detect -> crop -> grayscale -> composite -> thumbnail -> save
+  - Throws `NoFacesDetectedException` if no faces found
+  - All heavy ops run in `Isolate.run()` (static methods: _cropFaces, _applyGrayscale, _composite, _generateThumbnail)
+  - Uses `image` package: decodeImage, copyCrop, grayscale, compositeImage, copyResize, encodeJpg
+  - Bounding boxes clamped to image dimensions to avoid out-of-range errors
+  - Output: JPEG at quality 90, thumbnail max 200px longest side at quality 85
+  - `dispose()` delegates to DetectFacesUseCase.dispose()
+- `NoFacesDetectedException`: defined in face_processing_service.dart, implements Exception

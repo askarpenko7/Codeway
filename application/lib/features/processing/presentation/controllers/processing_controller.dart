@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
+import 'package:application/features/face_flow/data/services/face_processing_service.dart';
 import 'package:application/features/history/domain/enums/processing_type.dart';
 import 'package:application/features/processing/data/services/content_detector.dart';
 import 'package:application/features/processing/domain/models/processing_result.dart';
@@ -13,14 +14,17 @@ import 'package:application/features/processing/domain/models/processing_step.da
 /// to the appropriate result screen on success. Handles three error variants:
 /// `no_faces`, `no_text`, and `generic`.
 ///
-/// The actual face and document processing pipelines are not yet wired (M6/M7).
-/// For now the controller detects content type and navigates with a placeholder
-/// [ProcessingResult].
+/// The face pipeline is fully wired via [FaceProcessingService]. The document
+/// pipeline (M7) still uses placeholder navigation.
 class ProcessingController extends GetxController {
-  ProcessingController({required ContentDetector contentDetector})
-      : _contentDetector = contentDetector;
+  ProcessingController({
+    required ContentDetector contentDetector,
+    required FaceProcessingService faceProcessingService,
+  })  : _contentDetector = contentDetector,
+        _faceProcessingService = faceProcessingService;
 
   final ContentDetector _contentDetector;
+  final FaceProcessingService _faceProcessingService;
 
   // ---------------------------------------------------------------------------
   // Reactive state
@@ -81,6 +85,7 @@ class ProcessingController extends GetxController {
   @override
   void onClose() {
     _contentDetector.dispose();
+    _faceProcessingService.dispose();
     super.onClose();
   }
 
@@ -91,11 +96,13 @@ class ProcessingController extends GetxController {
   /// Starts (or restarts) the processing pipeline.
   ///
   /// 1. Detects content type via [ContentDetector] (or uses [_forcedType]).
-  /// 2. Updates [progress] and [currentStep] as detection completes.
-  /// 3. Navigates to the appropriate result route with a placeholder
-  ///    [ProcessingResult] on success.
+  /// 2. Runs the appropriate pipeline (face via [FaceProcessingService],
+  ///    document placeholder for M7).
+  /// 3. Updates [progress] and [currentStep] as the pipeline progresses.
+  /// 4. Navigates to the result screen on success.
   ///
   /// On failure, sets [hasError], [errorType], and [errorMessage].
+  /// Catches [NoFacesDetectedException] specifically for the `no_faces` state.
   Future<void> start() async {
     _resetState();
 
@@ -115,41 +122,54 @@ class ProcessingController extends GetxController {
       if (isCancelled.value) return;
 
       detectedType.value = type;
-      progress.value = 0.3;
 
-      // --- Step 2: Validate detection result ---
-      // When no faces are found but detection returned face (impossible with
-      // current ContentDetector), or when document pipeline detects no text,
-      // the actual pipeline (M6/M7) will report these. For now, the
-      // ContentDetector defaults to document when nothing is found, so we
-      // rely on the forced-type retry paths for the no_faces/no_text states.
-      //
-      // The ContentDetector already returns the correct type. When the full
-      // pipelines are wired in M6/M7, they will call _setError with the
-      // specific error types if processing fails.
+      // --- Step 2: Run the appropriate pipeline ---
+      final ProcessingResult result;
 
-      // --- Step 3: Simulate pipeline progress (placeholder for M6/M7) ---
-      currentStep.value = ProcessingStep.analyzing;
-      progress.value = 0.5;
+      switch (type) {
+        case ProcessingType.face:
+          result = await _faceProcessingService.process(
+            imagePath,
+            onProgress: (step, value) {
+              if (!isCancelled.value) {
+                currentStep.value = step;
+                progress.value = value;
+              }
+            },
+          );
+        case ProcessingType.document:
+          // Placeholder for M7: simulate progress and navigate.
+          currentStep.value = ProcessingStep.analyzing;
+          progress.value = 0.5;
+          if (isCancelled.value) return;
+
+          currentStep.value = ProcessingStep.saving;
+          progress.value = 1.0;
+          if (isCancelled.value) return;
+
+          result = ProcessingResult(
+            type: type,
+            inputPath: imagePath,
+            outputPath: imagePath,
+          );
+      }
+
       if (isCancelled.value) return;
 
-      currentStep.value = ProcessingStep.saving;
-      progress.value = 1.0;
-      if (isCancelled.value) return;
-
-      // --- Step 4: Navigate to result ---
-      final result = ProcessingResult(
-        type: type,
-        inputPath: imagePath,
-        outputPath: imagePath, // Placeholder: real output path set in M6/M7
-      );
-
-      final route = switch (type) {
+      // --- Step 3: Navigate to result ---
+      final route = switch (result.type) {
         ProcessingType.face => AppRoutes.faceResult,
         ProcessingType.document => AppRoutes.documentResult,
       };
 
       Get.offNamed(route, arguments: result);
+    } on NoFacesDetectedException {
+      if (!isCancelled.value) {
+        _setError(
+          type: 'no_faces',
+          message: 'No faces were detected in the image.',
+        );
+      }
     } catch (e) {
       if (!isCancelled.value) {
         _setError(

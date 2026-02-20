@@ -197,41 +197,10 @@
 - M5 Processing Screen UI: All 5 tasks done (screen, cancel, error, no-faces, no-text states), `flutter analyze` clean
 - M5 Verification: All 5 checkboxes done
 - M5 COMPLETE: All tasks and verification checkboxes done
+- M6 Domain Layer: DetectedFace model + DetectFacesUseCase created, `flutter analyze` clean
+- M6 Data/Service Layer: FaceProcessingService (full pipeline with isolates), wired into ProcessingController + ProcessingBinding, `flutter analyze` clean
+- M6 Verification: All 5 checkboxes done
+- M6 COMPLETE: All tasks and verification checkboxes done
 
-## Processing Feature (M5)
-- `ProcessingStep` enum: `lib/features/processing/domain/models/processing_step.dart`
-  - 10 values: detecting, analyzing, cropping, filtering, compositing, edgeDetecting, transforming, enhancing, generatingPdf, saving
-  - Each has `label` getter returning human-readable string (e.g. "Detecting content...")
-  - Uses Dart 3 switch expression on `this`
-- `ProcessingResult` class: `lib/features/processing/domain/models/processing_result.dart`
-  - Immutable data class with const constructor
-  - Fields: type (ProcessingType), inputPath, outputPath, thumbnailPath?, pdfPath?, metadata (Map)
-  - NOT an entity (no id, no copyWith, no equality override) -- it's a transient pipeline output
-- `ContentDetector` service: `lib/features/processing/data/services/content_detector.dart`
-  - Concrete class (not abstract) -- similar pattern to FileStorageService/PermissionService
-  - Constructor accepts optional FaceDetector/TextRecognizer for testing
-  - `detect(imagePath)` runs face detection + text recognition concurrently via Future.wait
-  - Priority: faces > text > default document
-  - `dispose()` closes both ML Kit detectors
-  - Uses InputImage.fromFilePath (not fromFile)
-- `ProcessingController`: `lib/features/processing/presentation/controllers/processing_controller.dart`
-  - Constructor takes `ContentDetector` (injected via binding)
-  - Reactive state: currentStep (Rx<ProcessingStep>), progress (RxDouble 0-1), isCancelled, hasError, errorMessage, errorType, detectedType (Rx<ProcessingType?>)
-  - `imagePath` from `Get.arguments` (String) in `onInit()`
-  - `start()` runs detection, updates progress, navigates to result route on success
-  - Error types: "no_faces", "no_text", "generic"
-  - `retryAsDocument()` / `retryAsFace()` use `_forcedType` to skip detection
-  - `cancel()` sets isCancelled and navigates home with `Get.offAllNamed`
-  - `pickAnotherImage()` uses `Get.back()`
-  - Disposes ContentDetector in `onClose()`
-- `ProcessingBinding`: `lib/features/processing/presentation/bindings/processing_binding.dart`
-  - Registers ContentDetector then ProcessingController (both lazyPut)
-  - Routes.dart wired: processing route has ProcessingBinding + real ProcessingScreen
-- `ProcessingScreen`: `lib/features/processing/presentation/screens/processing_screen.dart`
-  - `GetView<ProcessingController>`, uses `Obx` for reactive state switching
-  - Four states via switch on errorType: in-progress, error (generic), no_faces, no_text
-  - In-progress state: _ImageThumbnail (120x120, surface bg, rounded-md, Image.file), "Processing..." (pageTitle), AppProgressBar (maxWidth 260), step label (caption), Cancel (AppTextButton)
-  - Error state: AppStateIcon.error (error_outline_rounded), "Processing Failed" (sheetTitle), description (sheetBody), Retry (primary), Pick Another (secondary), Go Home (text)
-  - No-faces state: AppStateIcon.muted (person_off_outlined), "No Faces Detected", Try Another (primary), Scan as Document (secondary), Go Home (text)
-  - No-text state: AppStateIcon.muted (content_paste_off_outlined), "No Text Found", Try Another (primary), Process as Face (secondary), Go Home (text)
-  - Error state buttons max-width 260, spacing matches Figma exactly (16/6/32/10/12 gaps)
+## Detailed Feature Notes
+- See `feature-details.md` for M5 Processing Feature and M6 Face Flow implementation details

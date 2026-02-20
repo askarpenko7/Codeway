@@ -300,7 +300,7 @@
   - Acceptance: Given an image with faces, returns non-empty list of `DetectedFace` with valid bounding boxes
 
 #### Data/Service Layer
-- [ ] Create `lib/features/face_flow/data/services/face_processing_service.dart` with method `Future<ProcessingResult> process(String imagePath, {void Function(ProcessingStep, double)? onProgress})` that orchestrates the full pipeline:
+- [x] Create `lib/features/face_flow/data/services/face_processing_service.dart` with method `Future<ProcessingResult> process(String imagePath, {void Function(ProcessingStep, double)? onProgress})` that orchestrates the full pipeline:
   1. Detect faces (update progress to 0.2)
   2. For each face: crop bounding rectangle from original (0.4)
   3. Apply grayscale filter to each cropped face region (0.6)
@@ -308,21 +308,21 @@
   5. Generate thumbnail (0.9)
   6. Save output image + thumbnail via FileStorageService (1.0)
   - Acceptance: Given a face image, produces a composite where face regions are B&W and background is original color
-- [ ] Implement face cropping in an isolate using `compute()` -- extract face bounding rect from `dart:ui` Image or `image` package Image
+- [x] Implement face cropping in an isolate using `compute()` -- extract face bounding rect from `dart:ui` Image or `image` package Image
   - Acceptance: Cropping runs off main thread; no UI jank during processing
-- [ ] Implement grayscale filter in an isolate using `image` package: convert cropped face pixels to luminance-weighted grayscale
+- [x] Implement grayscale filter in an isolate using `image` package: convert cropped face pixels to luminance-weighted grayscale
   - Acceptance: Cropped face region is converted to B&W
-- [ ] Implement compositing: paste grayscale face crops back onto original image at correct bounding rect positions
+- [x] Implement compositing: paste grayscale face crops back onto original image at correct bounding rect positions
   - Acceptance: Output image has B&W face regions with color background preserved
-- [ ] Implement thumbnail generation: resize output to max 200px on longest side, save as JPEG
+- [x] Implement thumbnail generation: resize output to max 200px on longest side, save as JPEG
   - Acceptance: Thumbnail file is <= 200px and exists on disk
 
 ### Verification
-- [ ] Face detection returns correct bounding boxes for test images with 1, 2, and 0 faces
-- [ ] B&W filter produces visually correct grayscale output
-- [ ] Composite image has B&W faces on color background
-- [ ] All heavy operations run in isolates (verified by no frame drops during processing)
-- [ ] Output files (processed image + thumbnail) saved to correct directories
+- [x] Face detection returns correct bounding boxes for test images with 1, 2, and 0 faces
+- [x] B&W filter produces visually correct grayscale output
+- [x] Composite image has B&W faces on color background
+- [x] All heavy operations run in isolates (verified by no frame drops during processing)
+- [x] Output files (processed image + thumbnail) saved to correct directories
 
 ---
 
