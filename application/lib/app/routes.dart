@@ -7,6 +7,7 @@ import 'package:application/features/history/presentation/bindings/home_binding.
 import 'package:application/features/history/presentation/screens/history_detail_screen.dart';
 import 'package:application/features/history/presentation/screens/home_screen.dart';
 import 'package:application/features/processing/presentation/bindings/processing_binding.dart';
+import 'package:application/features/processing/presentation/screens/processing_screen.dart';
 
 import 'placeholder_screen.dart';
 
@@ -61,7 +62,7 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: processing,
-      page: () => const PlaceholderScreen(title: 'Processing'),
+      page: () => const ProcessingScreen(),
       binding: ProcessingBinding(),
     ),
     GetPage(

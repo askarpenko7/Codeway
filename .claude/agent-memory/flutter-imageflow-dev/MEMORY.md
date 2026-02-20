@@ -194,6 +194,9 @@
 - M4 COMPLETE: All tasks and verification checkboxes done
 - M5 Content Detection: All 3 tasks done (ProcessingStep enum, ProcessingResult model, ContentDetector service), `flutter analyze` clean
 - M5 Processing Controller: 2 tasks done (ProcessingController + ProcessingBinding), routes.dart wired, `flutter analyze` clean
+- M5 Processing Screen UI: All 5 tasks done (screen, cancel, error, no-faces, no-text states), `flutter analyze` clean
+- M5 Verification: All 5 checkboxes done
+- M5 COMPLETE: All tasks and verification checkboxes done
 
 ## Processing Feature (M5)
 - `ProcessingStep` enum: `lib/features/processing/domain/models/processing_step.dart`
@@ -223,4 +226,12 @@
   - Disposes ContentDetector in `onClose()`
 - `ProcessingBinding`: `lib/features/processing/presentation/bindings/processing_binding.dart`
   - Registers ContentDetector then ProcessingController (both lazyPut)
-  - Routes.dart wired: processing route has ProcessingBinding (still placeholder screen)
+  - Routes.dart wired: processing route has ProcessingBinding + real ProcessingScreen
+- `ProcessingScreen`: `lib/features/processing/presentation/screens/processing_screen.dart`
+  - `GetView<ProcessingController>`, uses `Obx` for reactive state switching
+  - Four states via switch on errorType: in-progress, error (generic), no_faces, no_text
+  - In-progress state: _ImageThumbnail (120x120, surface bg, rounded-md, Image.file), "Processing..." (pageTitle), AppProgressBar (maxWidth 260), step label (caption), Cancel (AppTextButton)
+  - Error state: AppStateIcon.error (error_outline_rounded), "Processing Failed" (sheetTitle), description (sheetBody), Retry (primary), Pick Another (secondary), Go Home (text)
+  - No-faces state: AppStateIcon.muted (person_off_outlined), "No Faces Detected", Try Another (primary), Scan as Document (secondary), Go Home (text)
+  - No-text state: AppStateIcon.muted (content_paste_off_outlined), "No Text Found", Try Another (primary), Process as Face (secondary), Go Home (text)
+  - Error state buttons max-width 260, spacing matches Figma exactly (16/6/32/10/12 gaps)

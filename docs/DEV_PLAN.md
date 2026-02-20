@@ -265,23 +265,23 @@
   - Acceptance: Binding registers controller
 
 #### Processing Screen UI
-- [ ] Create `lib/features/processing/presentation/screens/processing_screen.dart` matching v6: centered image thumbnail (120x120, surface bg, rounded-md), "Processing..." title (22px/700), progress bar, step label (13px, textSecondary), "Cancel" text button
+- [x] Create `lib/features/processing/presentation/screens/processing_screen.dart` matching v6: centered image thumbnail (120x120, surface bg, rounded-md), "Processing..." title (22px/700), progress bar, step label (13px, textSecondary), "Cancel" text button
   - Acceptance: Screen renders matching v6 "Processing" design with animated progress
-- [ ] Implement Cancel button: sets `isCancelled = true`, stops pipeline, navigates back to home
+- [x] Implement Cancel button: sets `isCancelled = true`, stops pipeline, navigates back to home
   - Acceptance: Cancel stops processing and returns to home
-- [ ] Implement processing error state matching v6 "Processing - Error": error state icon, "Processing Failed" title, description, "Retry" primary button, "Pick Another Image" secondary button, "Go Home" text button
+- [x] Implement processing error state matching v6 "Processing - Error": error state icon, "Processing Failed" title, description, "Retry" primary button, "Pick Another Image" secondary button, "Go Home" text button
   - Acceptance: On processing failure, error state displays with all three action buttons
-- [ ] Implement "No Faces Detected" state matching v6: muted state icon (person with slash), title, "Try a photo with clear, visible faces." description, "Try Another Photo" primary button, "Scan as Document" secondary button, "Go Home" text button
+- [x] Implement "No Faces Detected" state matching v6: muted state icon (person with slash), title, "Try a photo with clear, visible faces." description, "Try Another Photo" primary button, "Scan as Document" secondary button, "Go Home" text button
   - Acceptance: When face detection finds zero faces, this state displays; "Scan as Document" re-runs as document pipeline
-- [ ] Implement "No Text Found" state matching v6: muted state icon (document with slash), title, description, "Try Another Photo" primary button, "Process as Face" secondary button, "Go Home" text button
+- [x] Implement "No Text Found" state matching v6: muted state icon (document with slash), title, description, "Try Another Photo" primary button, "Process as Face" secondary button, "Go Home" text button
   - Acceptance: When text recognition finds no text, this state displays; "Process as Face" re-runs as face pipeline
 
 ### Verification
-- [ ] Processing screen shows progress bar advancing through steps
-- [ ] Content auto-detection correctly identifies face vs document images
-- [ ] Cancel stops processing and navigates home
-- [ ] All three error states (generic, no faces, no text) display correctly with working action buttons
-- [ ] "Scan as Document" / "Process as Face" fallback buttons trigger correct pipeline
+- [x] Processing screen shows progress bar advancing through steps
+- [x] Content auto-detection correctly identifies face vs document images
+- [x] Cancel stops processing and navigates home
+- [x] All three error states (generic, no faces, no text) display correctly with working action buttons
+- [x] "Scan as Document" / "Process as Face" fallback buttons trigger correct pipeline
 
 ---
 
