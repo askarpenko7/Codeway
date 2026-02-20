@@ -201,6 +201,7 @@
 - M6 Data/Service Layer: FaceProcessingService (full pipeline with isolates), wired into ProcessingController + ProcessingBinding, `flutter analyze` clean
 - M6 Verification: All 5 checkboxes done
 - M6 COMPLETE: All tasks and verification checkboxes done
+- M7 Domain Layer: DetectedDocument model + RecognizeTextUseCase created, `flutter analyze` clean
 
 ## Detailed Feature Notes
 - See `feature-details.md` for M5 Processing Feature and M6 Face Flow implementation details

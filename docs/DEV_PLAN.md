@@ -335,9 +335,9 @@
 ### Tasks
 
 #### Domain Layer
-- [ ] Create `lib/features/document_flow/domain/models/detected_document.dart` with fields: `List<Offset> corners` (4 corner points), `String recognizedText`, `List<TextBlock> textBlocks`
+- [x] Create `lib/features/document_flow/domain/models/detected_document.dart` with fields: `List<Offset> corners` (4 corner points), `String recognizedText`, `List<TextBlock> textBlocks`
   - Acceptance: Model can hold edge detection + OCR results
-- [ ] Create `lib/features/document_flow/domain/usecases/recognize_text_usecase.dart` with method `Future<RecognizedText> call(String imagePath)` using ML Kit `TextRecognizer`
+- [x] Create `lib/features/document_flow/domain/usecases/recognize_text_usecase.dart` with method `Future<RecognizedText> call(String imagePath)` using ML Kit `TextRecognizer`
   - Acceptance: Given a document image, returns recognized text with block positions
 
 #### Data/Service Layer
