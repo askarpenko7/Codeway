@@ -70,9 +70,22 @@
   - `watchAll()` uses StreamController seeded with current state + box.watch() for changes
   - No dependency on StorageService -- takes box directly
 
+## File Storage (M2)
+- `FilePaths`: `lib/core/utils/file_paths.dart` (abstract class, not abstract final -- pre-existing pattern)
+  - All dirs under `imageflow/` subdirectory of app documents
+  - Four getters: `originalsDir`, `processedDir`, `thumbnailsDir`, `pdfsDir`
+  - Private `_appRoot` getter for the `imageflow/` parent directory
+  - Lazy creation: each getter creates directory on first access if it doesn't exist
+  - Old getters (`processedImagesDir`, `pdfDir`) were replaced; no other files referenced them
+- `FileStorageService`: `lib/core/services/file_storage_service.dart` (concrete class, not abstract)
+  - Uses `Uuid().v4()` for unique filenames in `saveOriginal`
+  - `saveOriginal` copies file preserving extension; other save methods write Uint8List bytes
+  - `deleteFiles` silently skips non-existent paths
+
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
 - M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
 - M1 Widgets: All 13 reusable widgets + 2 barrel exports created, `flutter analyze` clean
 - M2 Data Model: All 4 files created (enum, entity, model+adapters, mapper), `flutter analyze` clean
 - M2 Repository Pattern: Abstract interface + Hive impl created, `flutter analyze` clean
+- M2 File Storage: FilePaths expanded + FileStorageService created, `flutter analyze` clean

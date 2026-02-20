@@ -126,9 +126,9 @@
   - Acceptance: CRUD operations work against Hive box; `watchAll()` emits on changes
 
 #### File Storage
-- [ ] Expand `lib/core/utils/file_paths.dart` to include `originalsDir`, `processedDir`, `thumbnailsDir`, `pdfsDir` under `imageflow/` app documents subdirectory
+- [x] Expand `lib/core/utils/file_paths.dart` to include `originalsDir`, `processedDir`, `thumbnailsDir`, `pdfsDir` under `imageflow/` app documents subdirectory
   - Acceptance: Four directories created lazily under app documents path
-- [ ] Create `lib/core/services/file_storage_service.dart` with methods: `Future<String> saveOriginal(String sourcePath)`, `Future<String> saveProcessed(Uint8List bytes, String filename)`, `Future<String> savePdf(Uint8List bytes, String filename)`, `Future<String> saveThumbnail(Uint8List bytes, String filename)`, `Future<void> deleteFiles(List<String> paths)`
+- [x] Create `lib/core/services/file_storage_service.dart` with methods: `Future<String> saveOriginal(String sourcePath)`, `Future<String> saveProcessed(Uint8List bytes, String filename)`, `Future<String> savePdf(Uint8List bytes, String filename)`, `Future<String> saveThumbnail(Uint8List bytes, String filename)`, `Future<void> deleteFiles(List<String> paths)`
   - Acceptance: Each method copies/writes file to correct directory and returns absolute path; deleteFiles removes all listed files
 
 #### DI & Routing
