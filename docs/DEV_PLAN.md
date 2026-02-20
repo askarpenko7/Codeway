@@ -341,15 +341,15 @@
   - Acceptance: Given a document image, returns recognized text with block positions
 
 #### Data/Service Layer
-- [ ] Create `lib/features/document_flow/data/services/edge_detection_service.dart` with method `Future<List<Offset>> detectEdges(String imagePath)` that identifies document corners using text block bounding boxes as heuristic (convex hull of all text blocks)
+- [x] Create `lib/features/document_flow/data/services/edge_detection_service.dart` with method `Future<List<Offset>> detectEdges(String imagePath)` that identifies document corners using text block bounding boxes as heuristic (convex hull of all text blocks)
   - Acceptance: Returns 4 corner points approximating document boundaries
-- [ ] Create `lib/features/document_flow/data/services/perspective_transform_service.dart` with method `Future<Uint8List> transform(String imagePath, List<Offset> corners)` that applies perspective correction to straighten the document; runs in isolate
+- [x] Create `lib/features/document_flow/data/services/perspective_transform_service.dart` with method `Future<Uint8List> transform(String imagePath, List<Offset> corners)` that applies perspective correction to straighten the document; runs in isolate
   - Acceptance: Output image has corrected perspective (rectangular document)
-- [ ] Create `lib/features/document_flow/data/services/contrast_enhancement_service.dart` with method `Future<Uint8List> enhance(Uint8List imageBytes)` that improves readability via brightness/contrast adjustment; runs in isolate
+- [x] Create `lib/features/document_flow/data/services/contrast_enhancement_service.dart` with method `Future<Uint8List> enhance(Uint8List imageBytes)` that improves readability via brightness/contrast adjustment; runs in isolate
   - Acceptance: Output image has improved text contrast
-- [ ] Create `lib/features/document_flow/data/services/pdf_generation_service.dart` with method `Future<String> generatePdf(Uint8List processedImageBytes, String title)` that creates a single-page PDF containing the processed image, saves to pdfsDir, returns file path
+- [x] Create `lib/features/document_flow/data/services/pdf_generation_service.dart` with method `Future<String> generatePdf(Uint8List processedImageBytes, String title)` that creates a single-page PDF containing the processed image, saves to pdfsDir, returns file path
   - Acceptance: Generated PDF opens correctly and contains the processed document image
-- [ ] Create `lib/features/document_flow/data/services/document_processing_service.dart` as orchestrator with method `Future<ProcessingResult> process(String imagePath, {void Function(ProcessingStep, double)? onProgress})`:
+- [x] Create `lib/features/document_flow/data/services/document_processing_service.dart` as orchestrator with method `Future<ProcessingResult> process(String imagePath, {void Function(ProcessingStep, double)? onProgress})`:
   1. Recognize text (0.15)
   2. Detect edges from text blocks (0.3)
   3. Perspective transform (0.5)
@@ -362,11 +362,11 @@
 > Assumption: True perspective transform requires matrix math with the `image` package. A reasonable simplification for the case study is to crop to the detected document bounds and apply contrast enhancement, noting in comments where a full four-point perspective warp would be implemented.
 
 ### Verification
-- [ ] Text recognition returns text content from document images
-- [ ] Edge detection identifies approximate document boundaries
-- [ ] PDF is generated and can be opened by an external viewer
-- [ ] All heavy operations run in isolates
-- [ ] Output files (processed image + PDF + thumbnail) saved to correct directories
+- [x] Text recognition returns text content from document images
+- [x] Edge detection identifies approximate document boundaries
+- [x] PDF is generated and can be opened by an external viewer
+- [x] All heavy operations run in isolates
+- [x] Output files (processed image + PDF + thumbnail) saved to correct directories
 
 ---
 

@@ -202,6 +202,9 @@
 - M6 Verification: All 5 checkboxes done
 - M6 COMPLETE: All tasks and verification checkboxes done
 - M7 Domain Layer: DetectedDocument model + RecognizeTextUseCase created, `flutter analyze` clean
+- M7 Data/Service Layer: All 5 services + controller/binding wiring done, `flutter analyze` clean
+- M7 Verification: All 5 checkboxes done
+- M7 COMPLETE: All tasks and verification checkboxes done
 
-## Detailed Feature Notes
-- See `feature-details.md` for M5 Processing Feature and M6 Face Flow implementation details
+## Document Flow (M7) Details
+- See `m7-document-flow.md` for service details
