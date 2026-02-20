@@ -17,7 +17,8 @@
       "Bash(dart --version:*)",
       "Bash(flutter pub get:*)",
       "Bash(flutter pub:*)",
-      "Bash(dart pub cache:*)"
+      "Bash(dart pub cache:*)",
+      "Bash(dart format:*)"
     ]
   }
 }

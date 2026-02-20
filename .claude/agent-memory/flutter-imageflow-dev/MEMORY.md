@@ -205,6 +205,39 @@
 - M7 Data/Service Layer: All 5 services + controller/binding wiring done, `flutter analyze` clean
 - M7 Verification: All 5 checkboxes done
 - M7 COMPLETE: All tasks and verification checkboxes done
+- M8 Before/After Slider Widget: Created, added to barrel export, `flutter analyze` clean
+- M8 Face Result Screen: All 4 tasks done (controller, binding, screen, Done button), routes.dart wired, `flutter analyze` clean
+
+## Before/After Slider Widget (M8)
+- `BeforeAfterSlider`: `lib/design_system/widgets/before_after_slider.dart`
+  - StatefulWidget (tracks slider position internally, not via GetX -- acceptable for local drag state)
+  - Params: `beforeImagePath`, `afterImagePath`, `onExpandTap` (VoidCallback?), `initialPosition` (default 0.55)
+  - Layout: AspectRatio(3/4) > ClipRRect(md) > Container(surface) > LayoutBuilder > GestureDetector > Stack
+  - Stack layers: before image (full), after image (ClipRect with _LeftClipClipper), divider line (3px white), handle (36px), expand button
+  - _LeftClipClipper: clips to Rect.fromLTRB(0, 0, sliderX, height) -- "after" visible on left
+  - Handle: white circle, AppShadows.handle, CustomPaint with _ChevronPainter (left/right chevrons, stroke #1A1A24)
+  - Expand button: ClipOval > BackdropFilter(blur 8) > Container(rgba(0,0,0,0.5)), CustomPaint with _ExpandIconPainter
+  - Dart 3.11 wildcard `_` used for errorBuilder unused params: `(_, _, _)`
+
+## Face Result Screen (M8)
+- `FaceResultController`: `lib/features/face_flow/presentation/controllers/face_result_controller.dart`
+  - Constructor takes `HistoryRepository` + `FileStorageService`
+  - `Rx<ProcessingResult?> result`, `RxBool isSaved`, `Rx<DateTime> createdAt`
+  - `_loadFromArguments()`: accepts `ProcessingResult` (new, isSaved=false) or `HistoryItem` (from history, isSaved=true)
+  - `saveToHistory()`: creates HistoryItem with Uuid, saves via repo, navigates to home with `Get.offAllNamed`
+  - `shareItem()`: `Share.shareXFiles([XFile(outputPath)])`
+  - `saveToGallery()`: `Gal.putImage(outputPath)`, returns bool
+  - `deleteItem()`: deletes from repo (if saved) + disk files, returns bool
+- `FaceResultBinding`: `lib/features/face_flow/presentation/bindings/face_result_binding.dart`
+  - Same pattern as HistoryDetailBinding
+- `FaceResultScreen`: `lib/features/face_flow/presentation/screens/face_result_screen.dart`
+  - `GetView<FaceResultController>`, `Obx` for reactive result
+  - Layout: AppTopBar "Face Result" + back, date caption, BeforeAfterSlider, ActionBar, conditional Done button
+  - Done button: only shown when `!isSaved`, calls `saveToHistory()`
+  - Expand button: navigates to fullScreenPreview with `{inputPath, outputPath}` map arguments
+  - Delete: confirmation bottom sheet, `Get.offAllNamed(AppRoutes.home)` + post-frame snackbar
+  - Not-found state: AppStateIcon.error + "Result not found" + "Go Back" button
+- ProcessingController passes `ProcessingResult` as route arguments via `Get.offNamed`
 
 ## Document Flow (M7) Details
 - See `m7-document-flow.md` for service details

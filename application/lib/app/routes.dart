@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 
 import 'package:application/features/capture/presentation/bindings/camera_binding.dart';
 import 'package:application/features/capture/presentation/screens/camera_screen.dart';
+import 'package:application/features/face_flow/presentation/bindings/face_result_binding.dart';
+import 'package:application/features/face_flow/presentation/screens/face_result_screen.dart';
 import 'package:application/features/history/presentation/bindings/history_detail_binding.dart';
 import 'package:application/features/history/presentation/bindings/home_binding.dart';
 import 'package:application/features/history/presentation/screens/history_detail_screen.dart';
@@ -67,7 +69,8 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: faceResult,
-      page: () => const PlaceholderScreen(title: 'Face Result'),
+      page: () => const FaceResultScreen(),
+      binding: FaceResultBinding(),
     ),
     GetPage(
       name: documentResult,

@@ -379,17 +379,17 @@
 ### Tasks
 
 #### Before/After Slider Widget
-- [ ] Create `lib/design_system/widgets/before_after_slider.dart` -- custom widget with: two stacked images (original + processed), draggable vertical divider line (3px white) with 36px circle handle containing left/right chevron arrows, clip-path on "after" layer based on slider position; expand icon button (36px circle, semi-transparent bg, blur backdrop) in bottom-right corner
+- [x] Create `lib/design_system/widgets/before_after_slider.dart` -- custom widget with: two stacked images (original + processed), draggable vertical divider line (3px white) with 36px circle handle containing left/right chevron arrows, clip-path on "after" layer based on slider position; expand icon button (36px circle, semi-transparent bg, blur backdrop) in bottom-right corner
   - Acceptance: Dragging handle moves divider; before image visible on left, after on right; 3:4 aspect ratio container matching v6
 
 #### Face Result Screen
-- [ ] Create `lib/features/face_flow/presentation/controllers/face_result_controller.dart` with: `Rx<ProcessingResult?> result`, `RxBool isSaved` (false for new result, true from history), methods for share/save/delete actions
+- [x] Create `lib/features/face_flow/presentation/controllers/face_result_controller.dart` with: `Rx<ProcessingResult?> result`, `RxBool isSaved` (false for new result, true from history), methods for share/save/delete actions
   - Acceptance: Controller exposes result data and action methods
-- [ ] Create `lib/features/face_flow/presentation/bindings/face_result_binding.dart`
+- [x] Create `lib/features/face_flow/presentation/bindings/face_result_binding.dart`
   - Acceptance: Binding registers controller
-- [ ] Create `lib/features/face_flow/presentation/screens/face_result_screen.dart` matching v6: AppTopBar "Face Result" with back button, date label (13px, textSecondary), BeforeAfterSlider with original and processed images, ActionBar (Share/Save/Delete), "Done" primary button at bottom (only shown for new results, not from history)
+- [x] Create `lib/features/face_flow/presentation/screens/face_result_screen.dart` matching v6: AppTopBar "Face Result" with back button, date label (13px, textSecondary), BeforeAfterSlider with original and processed images, ActionBar (Share/Save/Delete), "Done" primary button at bottom (only shown for new results, not from history)
   - Acceptance: Screen matches v6 "Face Result" design; "Done" saves to history and navigates to home
-- [ ] Implement "Done" button: creates HistoryItem entity, saves via repository, navigates to home
+- [x] Implement "Done" button: creates HistoryItem entity, saves via repository, navigates to home
   - Acceptance: Tapping Done saves item and returns to home; item appears in history list
 
 #### Full-Screen Face Preview

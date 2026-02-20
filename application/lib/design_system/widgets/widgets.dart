@@ -8,6 +8,7 @@ library;
 
 export 'app_action_bar.dart';
 export 'app_bottom_sheet.dart';
+export 'before_after_slider.dart';
 export 'app_fab.dart';
 export 'app_history_tile.dart';
 export 'app_option_tile.dart';
