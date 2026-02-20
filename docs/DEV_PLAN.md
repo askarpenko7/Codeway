@@ -165,15 +165,15 @@
 ### Tasks
 
 #### Home Screen
-- [ ] Create `lib/features/history/presentation/controllers/home_controller.dart` extending `GetxController` with: `RxList<HistoryItem> items`, `RxBool isLoading`, `onInit()` that loads and watches history via repository, `deleteItem(String id)` that removes from repo + deletes associated files
+- [x] Create `lib/features/history/presentation/controllers/home_controller.dart` extending `GetxController` with: `RxList<HistoryItem> items`, `RxBool isLoading`, `onInit()` that loads and watches history via repository, `deleteItem(String id)` that removes from repo + deletes associated files
   - Acceptance: Controller loads items reactively; adding/removing items updates the RxList
-- [ ] Create `lib/features/history/presentation/bindings/home_binding.dart` that puts `HomeController`
+- [x] Create `lib/features/history/presentation/bindings/home_binding.dart` that puts `HomeController`
   - Acceptance: Binding compiles and registers controller
-- [ ] Create `lib/features/history/presentation/screens/home_screen.dart` with: AppTopBar (title "ImageFlow", no back button), `Obx` list of `AppHistoryTile` widgets, `AppFab` that opens capture modal, empty state when list is empty (matching v6: state icon muted, "No images yet", "Capture a photo..." text, "Get Started" primary button)
+- [x] Create `lib/features/history/presentation/screens/home_screen.dart` with: AppTopBar (title "ImageFlow", no back button), `Obx` list of `AppHistoryTile` widgets, `AppFab` that opens capture modal, empty state when list is empty (matching v6: state icon muted, "No images yet", "Capture a photo..." text, "Get Started" primary button)
   - Acceptance: Screen shows history tiles or empty state; FAB is positioned bottom-right
-- [ ] Implement swipe-to-delete on history tiles using `Dismissible` with red background and trash icon matching v6 "Swipe Delete" design; on dismiss, show delete confirmation bottom sheet
+- [x] Implement swipe-to-delete on history tiles using `Dismissible` with red background and trash icon matching v6 "Swipe Delete" design; on dismiss, show delete confirmation bottom sheet
   - Acceptance: Swiping left reveals red trash action; releasing triggers confirmation sheet
-- [ ] Implement delete confirmation bottom sheet matching v6: handle, "Delete this item?" title, description text, "Delete Permanently" danger button, "Cancel" button; on confirm: delete from repository, navigate back to home, show success snackbar "Item deleted"
+- [x] Implement delete confirmation bottom sheet matching v6: handle, "Delete this item?" title, description text, "Delete Permanently" danger button, "Cancel" button; on confirm: delete from repository, navigate back to home, show success snackbar "Item deleted"
   - Acceptance: Full deletion flow works end-to-end with snackbar confirmation
 
 #### History Detail Screen

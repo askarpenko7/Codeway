@@ -105,7 +105,27 @@
 - Route constants in `AppRoutes`: home `/`, camera `/camera`, processing `/processing`, faceResult `/face-result`, documentResult `/document-result`, historyDetail `/history-detail`, fullScreenPreview `/full-screen-preview`
   - Capture modal is NOT a route (shown as bottom sheet from home)
   - Old routes `/capture` and `/result` removed
-  - All pages currently use `PlaceholderScreen` -- will be replaced as features are built
+  - Home route now uses real `HomeScreen` + `HomeBinding` (no longer placeholder)
+
+## Home Screen (M3)
+- `HomeController`: `lib/features/history/presentation/controllers/home_controller.dart`
+  - Constructor takes `HistoryRepository` + `FileStorageService` (injected via binding)
+  - `RxList<HistoryItem> items`, `RxBool isLoading`
+  - `onInit()` subscribes to `repository.watchAll()`, cancels subscription in `onClose()`
+  - `deleteItem(id)` collects all file paths from item, deletes from repo then disk
+  - Uses `?element` null-aware list syntax for optional paths
+- `HomeBinding`: `lib/features/history/presentation/bindings/home_binding.dart`
+  - `Get.lazyPut<HomeController>` with `Get.find` for repo and file storage service
+- `HomeScreen`: `lib/features/history/presentation/screens/home_screen.dart`
+  - Extends `GetView<HomeController>` (not StatelessWidget directly)
+  - Layout: Scaffold > SafeArea > Stack (Column[AppTopBar, Expanded(Obx)] + Positioned FAB)
+  - Three states: loading (CircularProgressIndicator), empty (_EmptyState), list (_HistoryList)
+  - `_EmptyState`: AppStateIcon.muted + "No images yet" + description + "Get Started" button
+  - `_HistoryList`: ListView.separated with AppHistoryTile, gap 10px, bottom padding 100 for FAB
+  - Swipe-to-delete: uses `onDismissed` on AppHistoryTile (already has Dismissible built in)
+  - Delete confirmation: `showAppBottomSheet` with title, description, danger button, cancel
+  - Date formatting: static `_formatDate` method ("Jan 14, 2026" format)
+  - Capture modal: placeholder bottom sheet with "Choose Source" title (to be implemented in capture feature)
 
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
@@ -117,3 +137,4 @@
 - M2 DI & Routing: InitialBinding, main.dart Hive setup, app.dart binding, routes.dart all pages, `flutter analyze` clean
 - M2 Permissions: PermissionService + permission_handler dep + iOS Podfile macros, `flutter analyze` clean
 - M2 COMPLETE: All tasks and verification checkboxes done
+- M3 Home Screen: All 5 tasks done (controller, binding, screen, swipe-delete, confirmation sheet), `flutter analyze` clean

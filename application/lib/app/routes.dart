@@ -1,5 +1,8 @@
 import 'package:get/get.dart';
 
+import 'package:application/features/history/presentation/bindings/home_binding.dart';
+import 'package:application/features/history/presentation/screens/home_screen.dart';
+
 import 'placeholder_screen.dart';
 
 /// Named route path constants and [GetPage] definitions for the application.
@@ -43,7 +46,8 @@ abstract class AppRoutes {
   static final pages = <GetPage>[
     GetPage(
       name: home,
-      page: () => const PlaceholderScreen(title: 'Home'),
+      page: () => const HomeScreen(),
+      binding: HomeBinding(),
     ),
     GetPage(
       name: camera,
