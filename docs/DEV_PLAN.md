@@ -177,29 +177,29 @@
   - Acceptance: Full deletion flow works end-to-end with snackbar confirmation
 
 #### History Detail Screen
-- [ ] Create `lib/features/history/presentation/controllers/history_detail_controller.dart` with: `Rx<HistoryItem?> item`, `onInit()` loads item by ID from route arguments, `deleteItem()` method
+- [x] Create `lib/features/history/presentation/controllers/history_detail_controller.dart` with: `Rx<HistoryItem?> item`, `onInit()` loads item by ID from route arguments, `deleteItem()` method
   - Acceptance: Controller loads correct item from arguments
-- [ ] Create `lib/features/history/presentation/bindings/history_detail_binding.dart`
+- [x] Create `lib/features/history/presentation/bindings/history_detail_binding.dart`
   - Acceptance: Binding registers controller
-- [ ] Create `lib/features/history/presentation/screens/history_detail_screen.dart` that renders differently based on `item.type`:
+- [x] Create `lib/features/history/presentation/screens/history_detail_screen.dart` that renders differently based on `item.type`:
   - **Face:** AppTopBar "Face Result", date label, Before/After slider (reuse from M8), action bar (Share/Save/Delete), no Done button (already saved)
   - **Document:** AppTopBar "PDF Created", PDF badge, document title, metadata ("1 page - 245 KB - Jan 14, 2026"), action bar, "Open PDF" primary button
   - Acceptance: Face items show before/after comparison; document items show PDF badge + metadata
-- [ ] Implement "Open PDF" button that opens the PDF file using platform default viewer (use `open_file` or `url_launcher` package)
+- [x] Implement "Open PDF" button that opens the PDF file using platform default viewer (use `open_file` or `url_launcher` package)
   - Acceptance: Tapping "Open PDF" opens the generated PDF in system viewer
-- [ ] Implement Share action using `share_plus` package to share the result image or PDF file
+- [x] Implement Share action using `share_plus` package to share the result image or PDF file
   - Acceptance: Share sheet opens with correct file attached
-- [ ] Implement Save action to save result image to device photo gallery using `image_gallery_saver` or `gal` package
+- [x] Implement Save action to save result image to device photo gallery using `image_gallery_saver` or `gal` package
   - Acceptance: Image saved to gallery with confirmation
 
 > Assumption: Packages `share_plus`, `open_file` (or equivalent), and `image_gallery_saver` (or equivalent) need to be added to pubspec.yaml. The exact packages will be determined during implementation based on compatibility.
 
 ### Verification
-- [ ] Home screen displays history items sorted by date (newest first)
-- [ ] Empty state shown when no items exist
-- [ ] Tapping a tile navigates to History Detail with correct data
-- [ ] Swipe-to-delete and confirmation flow work end-to-end
-- [ ] History persists across app restarts (kill + relaunch)
+- [x] Home screen displays history items sorted by date (newest first)
+- [x] Empty state shown when no items exist
+- [x] Tapping a tile navigates to History Detail with correct data
+- [x] Swipe-to-delete and confirmation flow work end-to-end
+- [x] History persists across app restarts (kill + relaunch)
 
 ---
 

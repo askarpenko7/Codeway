@@ -29,6 +29,9 @@
 - google_mlkit_face_detection: ^0.12.0, google_mlkit_text_recognition: ^0.14.0
 - pdf: ^3.11.2, path_provider: ^2.1.5, uuid: ^4.5.1
 - permission_handler: ^11.3.1 (resolved to 11.4.0)
+- share_plus: ^10.1.4 (API: `Share.shareXFiles([XFile(path)])`, NOT SharePlus.instance)
+- open_filex: ^4.5.0 (API: `OpenFilex.open(path)`)
+- gal: ^2.3.0 (API: `Gal.putImage(path)` for images, `Gal.putVideo` for videos)
 
 ## Design Token Values (from v6 Figma)
 - Background: #1A1A24, Surface: #232432, SurfaceContainer: #28283B
@@ -127,6 +130,26 @@
   - Date formatting: static `_formatDate` method ("Jan 14, 2026" format)
   - Capture modal: placeholder bottom sheet with "Choose Source" title (to be implemented in capture feature)
 
+## History Detail Screen (M3)
+- `HistoryDetailController`: `lib/features/history/presentation/controllers/history_detail_controller.dart`
+  - Constructor takes `HistoryRepository` + `FileStorageService`
+  - `Rx<HistoryItem?> item`, `RxBool isLoading`
+  - `onInit()` reads `Get.arguments` as String? ID, loads via `repository.getById(id)`
+  - `deleteItem()` returns bool, collects file paths, deletes from repo + disk
+  - `shareItem()` uses `Share.shareXFiles` (face: output/input image; document: PDF)
+  - `saveToGallery()` uses `Gal.putImage` (face: output image; document: input image)
+  - `openPdf()` uses `OpenFilex.open` on item.pdfPath
+- `HistoryDetailBinding`: `lib/features/history/presentation/bindings/history_detail_binding.dart`
+  - Same pattern as HomeBinding
+- `HistoryDetailScreen`: `lib/features/history/presentation/screens/history_detail_screen.dart`
+  - `GetView<HistoryDetailController>`, uses `Obx` for reactive item
+  - Face layout: AppTopBar "Face Result" + back, date caption, image container (ClipRRect+Image.file), action bar
+  - Document layout: AppTopBar "PDF Created" + back, centered with Spacers, AppPdfBadge, title (pageTitle), metadata (middot-separated), action bar, "Open PDF" AppPrimaryButton
+  - Delete: shows confirmation bottom sheet, then `Get.offAllNamed(AppRoutes.home)` + post-frame snackbar
+  - Not-found state: AppStateIcon.error + "Item not found" + "Go Back" button
+- Navigation: Home screen `_onItemTap` calls `Get.toNamed(AppRoutes.historyDetail, arguments: item.id)`
+- Routes: `/history-detail` now uses real `HistoryDetailScreen` + `HistoryDetailBinding`
+
 ## Completed Tasks
 - M1 Tokens: All 6 token files created and passing analysis
 - M1 Theme: `AppTheme.dark` in `lib/app/theme.dart` using design tokens; `app.dart` references `AppTheme.dark`
@@ -138,3 +161,5 @@
 - M2 Permissions: PermissionService + permission_handler dep + iOS Podfile macros, `flutter analyze` clean
 - M2 COMPLETE: All tasks and verification checkboxes done
 - M3 Home Screen: All 5 tasks done (controller, binding, screen, swipe-delete, confirmation sheet), `flutter analyze` clean
+- M3 History Detail: All 6 tasks done (controller, binding, screen, Open PDF, Share, Save), `flutter analyze` clean
+- M3 COMPLETE: All tasks and verification checkboxes done

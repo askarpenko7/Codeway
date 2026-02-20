@@ -15,7 +15,8 @@
       "mcp__dart__dart_format",
       "Bash(flutter analyze:*)",
       "Bash(dart --version:*)",
-      "Bash(flutter pub get:*)"
+      "Bash(flutter pub get:*)",
+      "Bash(flutter pub:*)"
     ]
   }
 }

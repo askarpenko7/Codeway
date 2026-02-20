@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
+import 'package:application/features/history/presentation/bindings/history_detail_binding.dart';
 import 'package:application/features/history/presentation/bindings/home_binding.dart';
+import 'package:application/features/history/presentation/screens/history_detail_screen.dart';
 import 'package:application/features/history/presentation/screens/home_screen.dart';
 
 import 'placeholder_screen.dart';
@@ -67,7 +69,8 @@ abstract class AppRoutes {
     ),
     GetPage(
       name: historyDetail,
-      page: () => const PlaceholderScreen(title: 'History Detail'),
+      page: () => const HistoryDetailScreen(),
+      binding: HistoryDetailBinding(),
     ),
     GetPage(
       name: fullScreenPreview,

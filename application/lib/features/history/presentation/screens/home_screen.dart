@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:application/app/routes.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
 import 'package:application/features/history/domain/entities/history_item.dart';
@@ -71,7 +72,7 @@ class HomeScreen extends GetView<HomeController> {
   // ---------------------------------------------------------------------------
 
   void _onItemTap(HistoryItem item) {
-    // TODO: Navigate to history detail screen once implemented.
+    Get.toNamed(AppRoutes.historyDetail, arguments: item.id);
   }
 
   void _showCaptureModal(BuildContext context) {
