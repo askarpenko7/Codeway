@@ -21,20 +21,65 @@ class ProcessingScreen extends GetView<ProcessingController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Obx(() {
-          if (controller.hasError.value) {
-            return switch (controller.errorType.value) {
-              'no_faces' => const _NoFacesState(),
-              'no_text' => const _NoTextState(),
-              _ => const _ErrorState(),
-            };
-          }
+    return Obx(() {
+      final isProcessing = !controller.hasError.value;
 
-          return const _ProcessingState();
-        }),
+      return PopScope(
+        canPop: !isProcessing,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _showCancelConfirmation(context);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: Obx(() {
+              if (controller.hasError.value) {
+                return switch (controller.errorType.value) {
+                  'no_faces' => const _NoFacesState(),
+                  'no_text' => const _NoTextState(),
+                  _ => const _ErrorState(),
+                };
+              }
+
+              return const _ProcessingState();
+            }),
+          ),
+        ),
+      );
+    });
+  }
+
+  /// Shows a confirmation dialog when the user tries to navigate back
+  /// while processing is in progress.
+  void _showCancelConfirmation(BuildContext context) {
+    showAppBottomSheet(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Cancel Processing?', style: AppTypography.sheetTitle),
+          const SizedBox(height: 6),
+          const Text(
+            'The current image is still being processed. '
+            'Are you sure you want to cancel?',
+            style: AppTypography.sheetBody,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          AppPrimaryButton(
+            label: 'Cancel Processing',
+            onPressed: () {
+              Get.back(); // close sheet
+              controller.cancel();
+            },
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            label: 'Continue Processing',
+            onPressed: () => Get.back(),
+          ),
+        ],
       ),
     );
   }

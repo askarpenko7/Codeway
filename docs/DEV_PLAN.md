@@ -496,11 +496,11 @@
   - Acceptance: FAB has tactile press animation
 
 #### Edge Cases
-- [ ] Handle back button / swipe-back during processing: show "Cancel processing?" confirmation dialog
+- [x] Handle back button / swipe-back during processing: show "Cancel processing?" confirmation dialog
   - Acceptance: Back gesture during processing shows confirmation before abandoning
-- [ ] Handle app backgrounding during camera preview: pause/resume camera lifecycle
+- [x] Handle app backgrounding during camera preview: pause/resume camera lifecycle
   - Acceptance: Camera resumes correctly after app returns to foreground
-- [ ] Handle corrupt or unreadable image files: show error state with "Pick Another Image" option
+- [x] Handle corrupt or unreadable image files: show error state with "Pick Another Image" option
   - Acceptance: Corrupt image triggers error state instead of crash
 
 ### Verification

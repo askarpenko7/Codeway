@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
@@ -107,6 +109,9 @@ class ProcessingController extends GetxController {
   /// [NoTextDetectedException] for the `no_text` state.
   Future<void> start() async {
     _resetState();
+
+    // Validate the image file before processing.
+    if (!_validateImageFile()) return;
 
     try {
       // --- Step 1: Content detection ---
@@ -221,6 +226,43 @@ class ProcessingController extends GetxController {
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
+
+  /// Validates that the image file exists, is non-empty, and has a recognized
+  /// image extension. Sets an error state and returns `false` if invalid.
+  bool _validateImageFile() {
+    final file = File(imagePath);
+
+    if (!file.existsSync()) {
+      _setError(
+        type: 'generic',
+        message: 'The image file does not exist or has been deleted.',
+      );
+      return false;
+    }
+
+    final lengthBytes = file.lengthSync();
+    if (lengthBytes == 0) {
+      _setError(
+        type: 'generic',
+        message: 'The image file is empty or corrupted.',
+      );
+      return false;
+    }
+
+    final ext = imagePath.split('.').last.toLowerCase();
+    const validExtensions = {
+      'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif',
+    };
+    if (!validExtensions.contains(ext)) {
+      _setError(
+        type: 'generic',
+        message: 'Unsupported image format: .$ext',
+      );
+      return false;
+    }
+
+    return true;
+  }
 
   /// Resets all reactive state for a fresh processing run.
   void _resetState() {

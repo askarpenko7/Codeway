@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -16,7 +17,7 @@ import 'package:application/features/capture/data/services/realtime_detection_se
 /// Manages camera lifecycle (initialization, preview, disposal), flash mode,
 /// front/back camera switching, picture capture, permission state, and
 /// real-time face detection overlay.
-class AppCameraController extends GetxController {
+class AppCameraController extends GetxController with WidgetsBindingObserver {
   AppCameraController({required PermissionService permissionService})
     : _permissionService = permissionService;
 
@@ -76,6 +77,12 @@ class AppCameraController extends GetxController {
   /// Whether the image stream is currently active.
   bool _isStreaming = false;
 
+  /// Tracks whether the camera was fully initialized before the app went to
+  /// background. This prevents the lifecycle handler from interfering with the
+  /// initial permission request flow, where the system permission dialog causes
+  /// inactive/resumed transitions before the camera has ever been set up.
+  bool _wasInitializedBeforePause = false;
+
   // ---------------------------------------------------------------------------
   // Lifecycle
   // ---------------------------------------------------------------------------
@@ -83,16 +90,41 @@ class AppCameraController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _detectionService = RealtimeDetectionService();
     _checkPermissionAndInit();
   }
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _disposeCamera();
     _detectionService?.dispose();
     _detectionService = null;
     super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+        // Only dispose and mark for reinit if the camera was actually running.
+        // This avoids interfering with the initial permission request flow,
+        // where the system dialog triggers inactive/resumed transitions before
+        // the camera has ever been initialized.
+        _wasInitializedBeforePause = isInitialized.value;
+        if (_wasInitializedBeforePause) {
+          _disposeCamera();
+        }
+      case AppLifecycleState.resumed:
+        if (_wasInitializedBeforePause && !isInitialized.value) {
+          _wasInitializedBeforePause = false;
+          _recheckPermissionAndInit();
+        }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -101,6 +133,20 @@ class AppCameraController extends GetxController {
 
   /// Checks camera permission and initializes the camera if granted.
   Future<void> _checkPermissionAndInit() async {
+    final granted = await _permissionService.requestCamera();
+    hasPermission.value = granted;
+    if (granted) {
+      await _initCamera();
+    }
+  }
+
+  /// Re-checks camera permission after the app resumes from background.
+  ///
+  /// If the user revoked camera permission while the app was backgrounded
+  /// (e.g. via device Settings), calling [_initCamera] without a permission
+  /// check would crash the app on iOS (SIGKILL). This method gates
+  /// reinitialization on a fresh permission check.
+  Future<void> _recheckPermissionAndInit() async {
     final granted = await _permissionService.requestCamera();
     hasPermission.value = granted;
     if (granted) {
