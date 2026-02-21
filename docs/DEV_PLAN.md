@@ -504,9 +504,9 @@
   - Acceptance: Corrupt image triggers error state instead of crash
 
 ### Verification
-- [ ] All screens have appropriate loading states
-- [ ] Transitions feel smooth and intentional
-- [ ] Edge cases handled without crashes
+- [x] All screens have appropriate loading states
+- [x] Transitions feel smooth and intentional
+- [x] Edge cases handled without crashes
 
 ---
 
