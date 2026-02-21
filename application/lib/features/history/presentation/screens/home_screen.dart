@@ -20,6 +20,7 @@ class HomeScreen extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
+    final homeController = controller;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -31,23 +32,37 @@ class HomeScreen extends GetView<HomeController> {
                 const AppTopBar(title: 'ImageFlow'),
                 Expanded(
                   child: Obx(() {
-                    if (controller.isLoading.value) {
+                    if (homeController.isLoading.value) {
+                      _log('build -> loading');
                       return const _LoadingSkeleton();
                     }
 
-                    if (controller.items.isEmpty) {
+                    // Read a stable snapshot/count inside Obx so branch
+                    // selection reliably reacts to deletions.
+                    final itemCount = homeController.items.length;
+                    final itemsSnapshot = List<HistoryItem>.unmodifiable(
+                      homeController.items,
+                    );
+                    _log(
+                      'build -> itemCount=$itemCount, '
+                      'ids=${itemsSnapshot.map((e) => e.id).join(',')}',
+                    );
+
+                    if (itemCount == 0) {
+                      _log('build -> rendering empty state');
                       return _EmptyState(
                         onGetStarted: () => _showCaptureModal(context),
                       );
                     }
 
+                    _log('build -> rendering history list');
                     return _HistoryList(
-                      items: controller.items,
-                      onItemTap: _onItemTap,
+                      items: itemsSnapshot,
+                      onItemTap: (item) => _onItemTap(homeController, item),
                       onConfirmDismiss: (item) =>
                           _showDeleteConfirmation(context, item),
                       onItemDismissed: (item) =>
-                          _handleItemDismissed(context, item),
+                          _handleItemDismissed(homeController, context, item),
                     );
                   }),
                 ),
@@ -70,12 +85,14 @@ class HomeScreen extends GetView<HomeController> {
   // Navigation
   // ---------------------------------------------------------------------------
 
-  Future<void> _onItemTap(HistoryItem item) async {
+  Future<void> _onItemTap(HomeController homeController, HistoryItem item) async {
+    _log('onItemTap -> id=${item.id}');
     await Get.toNamed(AppRoutes.historyDetail, arguments: item.id);
     // Refresh items when returning from the detail screen to ensure the list
     // reflects any deletions that occurred while on the detail screen.
     if (Get.isRegistered<HomeController>()) {
-      controller.refreshItems();
+      _log('onItemTap return -> refreshItems');
+      homeController.refreshItems();
     }
   }
 
@@ -117,6 +134,7 @@ class HomeScreen extends GetView<HomeController> {
     BuildContext context,
     HistoryItem item,
   ) async {
+    _log('showDeleteConfirmation -> id=${item.id}');
     // Use rootNavigator to match showModalBottomSheet's default
     // useRootNavigator: true. Without this, Navigator.of(context) may find
     // GetX's nested navigator instead of the root navigator, causing pop()
@@ -154,6 +172,7 @@ class HomeScreen extends GetView<HomeController> {
       ),
     );
 
+    _log('showDeleteConfirmation result -> id=${item.id}, confirmed=$confirmed');
     return confirmed == true;
   }
 
@@ -165,11 +184,13 @@ class HomeScreen extends GetView<HomeController> {
   /// returned Future is fire-and-forget. Any errors must be caught here to
   /// prevent unhandled async exceptions from silently aborting the deletion.
   Future<void> _handleItemDismissed(
+    HomeController homeController,
     BuildContext context,
     HistoryItem item,
   ) async {
+    _log('onItemDismissed -> id=${item.id}');
     try {
-      await controller.deleteItem(item.id);
+      await homeController.deleteItem(item.id);
     } catch (_) {
       // Deletion errors are already handled inside deleteItem. This
       // catch prevents unhandled exceptions from propagating as
@@ -178,6 +199,14 @@ class HomeScreen extends GetView<HomeController> {
     if (context.mounted) {
       showAppSnackbar(context, 'Item deleted');
     }
+    _log(
+      'onItemDismissed complete -> id=${item.id}, '
+      'controllerCount=${homeController.items.length}',
+    );
+  }
+
+  void _log(String message) {
+    debugPrint('[HomeScreen] $message');
   }
 }
 

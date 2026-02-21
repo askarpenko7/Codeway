@@ -121,10 +121,14 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
             label: 'Delete Permanently',
             isDanger: true,
             onPressed: () async {
+              final currentId = controller.item.value?.id ?? 'unknown';
+              _log('detail delete pressed -> id=$currentId');
               HapticFeedback.heavyImpact();
               rootNav.pop();
               final success = await controller.deleteItem();
+              _log('detail delete result -> id=$currentId, success=$success');
               Get.offAllNamed(AppRoutes.home);
+              _log('detail delete -> navigated to home');
               if (context.mounted && success) {
                 // Use a post-frame callback so the snackbar shows on the
                 // home screen's scaffold rather than the dismissed detail one.
@@ -145,6 +149,10 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
         ],
       ),
     );
+  }
+
+  void _log(String message) {
+    debugPrint('[HistoryDetailScreen] $message');
   }
 }
 

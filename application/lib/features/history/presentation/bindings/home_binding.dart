@@ -11,12 +11,14 @@ import 'package:application/features/history/presentation/controllers/home_contr
 class HomeBinding extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut<HomeController>(
-      () => HomeController(
-        repository: Get.find<HistoryRepository>(),
-        fileStorageService: Get.find<FileStorageService>(),
-      ),
-      fenix: true,
-    );
+    if (!Get.isRegistered<HomeController>()) {
+      Get.put<HomeController>(
+        HomeController(
+          repository: Get.find<HistoryRepository>(),
+          fileStorageService: Get.find<FileStorageService>(),
+        ),
+        permanent: true,
+      );
+    }
   }
 }
