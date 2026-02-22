@@ -548,30 +548,30 @@
 ### Tasks
 
 #### Unit Tests
-- [ ] Test `HistoryRepositoryImpl`: CRUD operations with mock Hive box -- verify save, getAll (sorted by date), getById, delete
+- [x] Test `HistoryRepositoryImpl`: CRUD operations with mock Hive box -- verify save, getAll (sorted by date), getById, delete
   - Acceptance: 4+ tests pass covering CRUD operations
-- [ ] Test `HistoryItemMapper`: round-trip entity-to-model-to-entity preserves all fields
+- [x] Test `HistoryItemMapper`: round-trip entity-to-model-to-entity preserves all fields
   - Acceptance: Mapper test passes
-- [ ] Test `ContentDetector`: returns `face` when faces detected, `document` when text detected, handles the priority logic when both are present
+- [x] Test `ContentDetector`: returns `face` when faces detected, `document` when text detected, handles the priority logic when both are present
   - Acceptance: 3 tests pass covering face-only, document-only, both-detected scenarios
-- [ ] Test `FaceProcessingService.process()` with mocked ML Kit: verify correct pipeline step sequence and output paths
+- [x] Test `FaceProcessingService.process()` with mocked ML Kit: verify correct pipeline step sequence and output paths
   - Acceptance: Test verifies pipeline steps execute in order and result contains expected paths
-- [ ] Test `DocumentProcessingService.process()` with mocked ML Kit: verify pipeline produces PDF path
+- [x] Test `DocumentProcessingService.process()` with mocked ML Kit: verify pipeline produces PDF path
   - Acceptance: Test verifies PDF generation step completes and path is set
-- [ ] Test `FileStorageService`: verify files saved to correct directories, deleteFiles removes them
+- [x] Test `FileStorageService`: verify files saved to correct directories, deleteFiles removes them
   - Acceptance: File operations verified with temporary directory
 
 #### Widget Tests
-- [ ] Test Home screen empty state: verify "No images yet" text and "Get Started" button rendered when repository returns empty list
+- [x] Test Home screen empty state: verify "No images yet" text and "Get Started" button rendered when repository returns empty list
   - Acceptance: Widget test finds expected text widgets
-- [ ] Test Home screen with items: verify correct number of history tiles rendered
+- [x] Test Home screen with items: verify correct number of history tiles rendered
   - Acceptance: Widget test finds expected tile count
-- [ ] Test Processing screen error states: verify all three error states (generic, no faces, no text) render correct titles and buttons
+- [x] Test Processing screen error states: verify all three error states (generic, no faces, no text) render correct titles and buttons
   - Acceptance: 3 widget tests pass, each verifying state title and action buttons
 
 ### Verification
-- [ ] `flutter test` passes with all tests green
-- [ ] Coverage includes: repository layer, mapper, content detection, processing orchestration, key screen states
+- [x] `flutter test` passes with all tests green
+- [x] Coverage includes: repository layer, mapper, content detection, processing orchestration, key screen states
 
 ---
 

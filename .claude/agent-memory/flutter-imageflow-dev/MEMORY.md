@@ -65,9 +65,20 @@
 - `ShareHelper`: shareFile/shareFiles (centered origin rect)
 - `ImageOrientation`: normalize EXIF before ML Kit processing
 
+## Testing (M13)
+- Dev dependency: `mocktail: ^1.0.4` for mocking
+- `FilePaths.setTestRootPath()` -- @visibleForTesting method added for unit tests
+- Mock path_provider in tests: `setMockMethodCallHandler` on both `plugins.flutter.io/path_provider` AND `plugins.flutter.io/path_provider_macos`
+- GetX widget tests: register controller with `Get.put()` before `pumpWidget`, use `GetMaterialApp(home: ...)`, call `Get.reset()` in tearDown
+- ProcessingController `imagePath` is `late final` -- set by `onInit` from `Get.arguments`. For widget tests, let `onInit` run with null arguments (sets `imagePath = ''`, triggers generic error state), then override `errorType.value` before pump
+- Hive `Box.values` getter: use `when(() => mockBox.values).thenReturn(...)` directly (no argument matchers)
+- Must `registerFallbackValue` for `HistoryItemModel` before using `any()` with `Box.put`
+- 30 tests total (8 test files), all green
+
 ## Completed Milestones
-- M1-M8, M10 ALL COMPLETE
+- M1-M8, M10, M11, M12, M13 ALL COMPLETE
 
 ## Detailed References
 - `bugfixes.md` -- all bug fix patterns and root causes
 - `m7-document-flow.md` -- document processing service details
+- `testing.md` -- testing patterns and gotchas

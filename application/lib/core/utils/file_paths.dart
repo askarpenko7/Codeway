@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -49,6 +50,15 @@ abstract class FilePaths {
   static Future<void> init() async {
     final appDir = await getApplicationDocumentsDirectory();
     _appRootPath = p.join(appDir.path, _rootDirName);
+  }
+
+  /// Sets the root path directly for testing without platform dependencies.
+  ///
+  /// [rootPath] should be the full path to the `imageflow/` directory
+  /// (e.g. `/fake/docs/imageflow`).
+  @visibleForTesting
+  static void setTestRootPath(String rootPath) {
+    _appRootPath = rootPath;
   }
 
   // ---------------------------------------------------------------------------
