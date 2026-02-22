@@ -163,12 +163,13 @@ class _CameraViewfinder extends StatelessWidget {
             builder: (context, constraints) {
               return Obx(() {
                 final faces = controller.detectedFaces;
-                final hasDetections = faces.isNotEmpty;
+                final shouldShowOverlay =
+                    controller.isOverlayVisible.value && faces.isNotEmpty;
 
                 return AnimatedOpacity(
-                  opacity: hasDetections ? 1.0 : 0.0,
+                  opacity: shouldShowOverlay ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 200),
-                  child: hasDetections
+                  child: faces.isNotEmpty
                       ? DetectionOverlay(
                           faceRects: _mapFacesToScreen(
                             faces: faces,
@@ -351,21 +352,19 @@ class _TopOverlay extends StatelessWidget {
           ),
 
           // Flash toggle.
-          Obx(
-            () {
-              final isFlashOn = controller.isFlashOn.value;
-              return _CircleButton(
-                onTap: controller.toggleFlash,
-                size: 40,
-                color: AppColors.textPrimary.withValues(alpha: 0.20),
-                child: Icon(
-                  isFlashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                  color: AppColors.textPrimary,
-                  size: 20,
-                ),
-              );
-            },
-          ),
+          Obx(() {
+            final isFlashOn = controller.isFlashOn.value;
+            return _CircleButton(
+              onTap: controller.toggleFlash,
+              size: 40,
+              color: AppColors.textPrimary.withValues(alpha: 0.20),
+              child: Icon(
+                isFlashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                color: AppColors.textPrimary,
+                size: 20,
+              ),
+            );
+          }),
         ],
       ),
     );

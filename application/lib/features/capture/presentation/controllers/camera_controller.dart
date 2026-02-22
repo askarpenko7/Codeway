@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:application/app/routes.dart';
 import 'package:application/core/services/permission_service.dart';
 import 'package:application/features/capture/data/services/realtime_detection_service.dart';
+import 'package:application/features/capture/presentation/controllers/detection_overlay_stabilizer.dart';
 
 /// Controller for the camera capture screen.
 ///
@@ -49,11 +50,17 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// Whether a picture capture is currently in progress (prevents double-taps).
   final RxBool isCapturing = false.obs;
 
-  /// Bounding boxes of detected faces in camera sensor coordinates.
+  /// Bounding boxes of detected overlays in camera sensor coordinates.
   ///
   /// Updated in real-time by [_onCameraFrame]. The camera screen transforms
   /// these to screen coordinates before drawing the overlay.
   final RxList<Rect> detectedFaces = <Rect>[].obs;
+
+  /// Whether the overlay should be visible.
+  ///
+  /// Kept separate from [detectedFaces] to avoid quick fade in/out jitter
+  /// when detections briefly drop for a frame or two.
+  final RxBool isOverlayVisible = false.obs;
 
   // ---------------------------------------------------------------------------
   // Internal state
@@ -80,6 +87,25 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Service that runs ML Kit face detection on camera frames.
   RealtimeDetectionService? _detectionService;
+
+  /// Temporal stabilizer tuned for face detections (faster response).
+  final DetectionOverlayStabilizer _faceOverlayStabilizer =
+      DetectionOverlayStabilizer.facePreset();
+
+  /// Temporal stabilizer tuned for text/document detections (stronger damping).
+  final DetectionOverlayStabilizer _textOverlayStabilizer =
+      DetectionOverlayStabilizer.textPreset();
+
+  /// Last non-null detector mode received from the service.
+  RealtimeDetectionMode _lastRawDetectionMode = RealtimeDetectionMode.none;
+
+  /// Last mode currently rendered on screen.
+  RealtimeDetectionMode _lastVisibleOverlayMode = RealtimeDetectionMode.none;
+
+  /// Delay before hiding overlay on empty detections.
+  Timer? _overlayHideTimer;
+
+  static const Duration _overlayHideDelay = Duration(milliseconds: 280);
 
   /// Whether the image stream is currently active.
   bool _isStreaming = false;
@@ -157,6 +183,7 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     _log('onClose');
     WidgetsBinding.instance.removeObserver(this);
     _cancelInactiveDisposeDebounce(reason: 'onClose');
+    _cancelOverlayHideTimer();
     _pendingResumeInit = false;
     _disposeCamera();
     _detectionService?.dispose();
@@ -440,6 +467,12 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
     // Stop image stream before disposing the camera.
     await _stopImageStream();
+    _faceOverlayStabilizer.reset();
+    _textOverlayStabilizer.reset();
+    _cancelOverlayHideTimer();
+    _lastRawDetectionMode = RealtimeDetectionMode.none;
+    _lastVisibleOverlayMode = RealtimeDetectionMode.none;
+    isOverlayVisible.value = false;
     detectedFaces.value = <Rect>[];
 
     // Turn off flash/torch before disposing to prevent it staying on.
@@ -509,19 +542,106 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Callback for each camera frame from the image stream.
   ///
-  /// The [RealtimeDetectionService] internally throttles by skipping frames
-  /// while a previous detection is in progress.
+  /// The [RealtimeDetectionService] internally throttles by returning `null`
+  /// while a previous detection is in progress. Stable overlays are produced by
+  /// mode-specific stabilizers to reduce per-frame jitter/flicker.
   void _onCameraFrame(CameraImage image) {
     final service = _detectionService;
     final camera = _activeCamera;
     if (service == null || camera == null) return;
 
-    service.detect(image, camera.sensorOrientation).then((faces) {
+    service.detect(image, camera.sensorOrientation).then((result) {
       // Only update if the controller is still alive (not disposed).
-      if (!isClosed) {
-        detectedFaces.value = faces;
+      if (isClosed || result == null) {
+        return;
       }
+
+      final stabilizedDetections = _stabilizeDetections(result);
+      if (stabilizedDetections.isEmpty) {
+        _scheduleOverlayHide();
+        return;
+      }
+
+      _cancelOverlayHideTimer();
+      isOverlayVisible.value = true;
+
+      final modeChanged = _lastVisibleOverlayMode != result.mode;
+      if (modeChanged ||
+          _hasMeaningfulDetectionChange(
+            stabilizedDetections,
+            mode: result.mode,
+          )) {
+        detectedFaces.value = stabilizedDetections;
+      }
+      _lastVisibleOverlayMode = result.mode;
     });
+  }
+
+  List<Rect> _stabilizeDetections(RealtimeDetectionResult result) {
+    switch (result.mode) {
+      case RealtimeDetectionMode.face:
+        if (_lastRawDetectionMode != RealtimeDetectionMode.face) {
+          _textOverlayStabilizer.reset();
+        }
+        _lastRawDetectionMode = RealtimeDetectionMode.face;
+        return _faceOverlayStabilizer.update(result.rects);
+      case RealtimeDetectionMode.text:
+        if (_lastRawDetectionMode != RealtimeDetectionMode.text) {
+          _faceOverlayStabilizer.reset();
+        }
+        _lastRawDetectionMode = RealtimeDetectionMode.text;
+        return _textOverlayStabilizer.update(result.rects);
+      case RealtimeDetectionMode.none:
+        if (_lastRawDetectionMode == RealtimeDetectionMode.face) {
+          return _faceOverlayStabilizer.update(const <Rect>[]);
+        }
+        if (_lastRawDetectionMode == RealtimeDetectionMode.text) {
+          return _textOverlayStabilizer.update(const <Rect>[]);
+        }
+        return const <Rect>[];
+    }
+  }
+
+  void _scheduleOverlayHide() {
+    if (_overlayHideTimer != null) {
+      return;
+    }
+
+    _overlayHideTimer = Timer(_overlayHideDelay, () {
+      _overlayHideTimer = null;
+      isOverlayVisible.value = false;
+      _lastVisibleOverlayMode = RealtimeDetectionMode.none;
+    });
+  }
+
+  void _cancelOverlayHideTimer() {
+    _overlayHideTimer?.cancel();
+    _overlayHideTimer = null;
+  }
+
+  bool _hasMeaningfulDetectionChange(
+    List<Rect> nextRects, {
+    required RealtimeDetectionMode mode,
+  }) {
+    final current = detectedFaces;
+    if (current.length != nextRects.length) {
+      return true;
+    }
+
+    final epsilon = mode == RealtimeDetectionMode.text ? 2.5 : 1.0;
+    for (var i = 0; i < current.length; i++) {
+      if (!_isRectApproximatelyEqual(current[i], nextRects[i], epsilon)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _isRectApproximatelyEqual(Rect a, Rect b, double epsilon) {
+    return (a.left - b.left).abs() <= epsilon &&
+        (a.top - b.top).abs() <= epsilon &&
+        (a.right - b.right).abs() <= epsilon &&
+        (a.bottom - b.bottom).abs() <= epsilon;
   }
 
   // ---------------------------------------------------------------------------
@@ -652,6 +772,12 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     try {
       // Stop image stream before capture (camera plugin requirement).
       await _stopImageStream();
+      _faceOverlayStabilizer.reset();
+      _textOverlayStabilizer.reset();
+      _cancelOverlayHideTimer();
+      _lastRawDetectionMode = RealtimeDetectionMode.none;
+      _lastVisibleOverlayMode = RealtimeDetectionMode.none;
+      isOverlayVisible.value = false;
       detectedFaces.value = <Rect>[];
 
       // Ensure flash mode is set before capture (torch vs auto/off).

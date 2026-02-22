@@ -1,9 +1,25 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+
+/// Active detector mode for a frame.
+enum RealtimeDetectionMode { none, face, text }
+
+/// Result payload for a realtime overlay frame.
+class RealtimeDetectionResult {
+  const RealtimeDetectionResult({required this.mode, required this.rects});
+
+  const RealtimeDetectionResult.none()
+    : mode = RealtimeDetectionMode.none,
+      rects = const <Rect>[];
+
+  final RealtimeDetectionMode mode;
+  final List<Rect> rects;
+}
 
 /// Service that runs ML Kit face detection **and** text recognition on live
 /// camera frames.
@@ -44,50 +60,168 @@ class RealtimeDetectionService {
   /// Whether [dispose] has been called.
   bool _isDisposed = false;
 
-  /// Processes a single [CameraImage] frame and returns detected bounding
-  /// boxes in the camera sensor's coordinate space.
+  /// Processes a single [CameraImage] frame and returns a mode-aware detection
+  /// payload in the camera sensor's coordinate space.
   ///
   /// Tries face detection first. If no faces are found, falls back to text
   /// recognition and returns text block bounding boxes.
   ///
-  /// Returns an empty list when:
+  /// Returns [RealtimeDetectionResult.none] when neither faces nor text
+  /// are found.
+  ///
+  /// Returns `null` when:
   /// - A previous detection is still in progress (throttle).
   /// - The service has been disposed.
-  /// - Neither faces nor text are found.
   ///
   /// [sensorOrientation] is the camera sensor orientation in degrees
   /// (typically 90 or 270 on mobile devices).
-  Future<List<Rect>> detect(
+  Future<RealtimeDetectionResult?> detect(
     CameraImage image,
     int sensorOrientation,
   ) async {
-    if (_isProcessing || _isDisposed) return const [];
+    if (_isProcessing || _isDisposed) return null;
 
     _isProcessing = true;
     try {
       final inputImage = _buildInputImage(image, sensorOrientation);
-      if (inputImage == null) return const [];
+      if (inputImage == null) return null;
 
       // Try face detection first.
       final faces = await _faceDetector.processImage(inputImage);
       if (faces.isNotEmpty) {
-        return faces.map((f) => f.boundingBox).toList();
+        return RealtimeDetectionResult(
+          mode: RealtimeDetectionMode.face,
+          rects: _sortRects(faces.map((face) => face.boundingBox)),
+        );
       }
 
       // No faces — fall back to text recognition.
       final recognized = await _textRecognizer.processImage(inputImage);
       if (recognized.blocks.isNotEmpty) {
-        return recognized.blocks.map((b) => b.boundingBox).toList();
+        final mergedBlocks = _aggregateTextRects(
+          recognized.blocks.map((block) => block.boundingBox).toList(),
+        );
+        if (mergedBlocks.isNotEmpty) {
+          return RealtimeDetectionResult(
+            mode: RealtimeDetectionMode.text,
+            rects: mergedBlocks,
+          );
+        }
       }
 
-      return const [];
+      return const RealtimeDetectionResult.none();
     } catch (_) {
       // Silently ignore detection errors on individual frames --
       // transient issues (e.g. bad frame data) should not crash the app.
-      return const [];
+      return const RealtimeDetectionResult.none();
     } finally {
       _isProcessing = false;
     }
+  }
+
+  List<Rect> _aggregateTextRects(List<Rect> rawRects) {
+    final validRects = rawRects.where(_isValidRect).toList();
+    if (validRects.isEmpty) {
+      return const <Rect>[];
+    }
+
+    final merged = <Rect>[];
+    for (final rect in _sortRects(validRects)) {
+      var mergedIndex = -1;
+      for (var i = 0; i < merged.length; i++) {
+        if (_shouldMergeTextRects(merged[i], rect)) {
+          mergedIndex = i;
+          break;
+        }
+      }
+
+      if (mergedIndex >= 0) {
+        merged[mergedIndex] = _enclose(merged[mergedIndex], rect);
+      } else {
+        merged.add(rect);
+      }
+    }
+
+    final paddedRects = _sortRects(merged.map(_padTextRect));
+    if (paddedRects.length <= 1) {
+      return paddedRects;
+    }
+
+    final enclosing = _encloseAll(paddedRects);
+    final enclosingArea = enclosing.width * enclosing.height;
+    final totalArea = paddedRects.fold<double>(
+      0,
+      (sum, rect) => sum + (rect.width * rect.height),
+    );
+
+    final shouldUseSingleRect =
+        paddedRects.length >= 3 ||
+        (enclosingArea > 0 && (totalArea / enclosingArea) > 0.42);
+
+    return shouldUseSingleRect ? <Rect>[enclosing] : paddedRects;
+  }
+
+  bool _isValidRect(Rect rect) => rect.width >= 8 && rect.height >= 8;
+
+  bool _shouldMergeTextRects(Rect a, Rect b) {
+    if (a.overlaps(b)) {
+      return true;
+    }
+
+    final minSide = math.min(
+      math.min(a.width, a.height),
+      math.min(b.width, b.height),
+    );
+    final proximity = math.max(10.0, minSide * 0.35);
+    return a.inflate(proximity).overlaps(b);
+  }
+
+  Rect _padTextRect(Rect rect) {
+    final pad = math.max(6.0, math.min(rect.width, rect.height) * 0.08);
+    return Rect.fromLTRB(
+      rect.left - pad,
+      rect.top - pad,
+      rect.right + pad,
+      rect.bottom + pad,
+    );
+  }
+
+  Rect _enclose(Rect a, Rect b) {
+    return Rect.fromLTRB(
+      math.min(a.left, b.left),
+      math.min(a.top, b.top),
+      math.max(a.right, b.right),
+      math.max(a.bottom, b.bottom),
+    );
+  }
+
+  Rect _encloseAll(List<Rect> rects) {
+    var left = rects.first.left;
+    var top = rects.first.top;
+    var right = rects.first.right;
+    var bottom = rects.first.bottom;
+
+    for (var i = 1; i < rects.length; i++) {
+      final rect = rects[i];
+      left = math.min(left, rect.left);
+      top = math.min(top, rect.top);
+      right = math.max(right, rect.right);
+      bottom = math.max(bottom, rect.bottom);
+    }
+
+    return Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  List<Rect> _sortRects(Iterable<Rect> rects) {
+    final sorted = rects.toList(growable: true);
+    sorted.sort((a, b) {
+      final topDelta = (a.top - b.top).abs();
+      if (topDelta > 4.0) {
+        return a.top.compareTo(b.top);
+      }
+      return a.left.compareTo(b.left);
+    });
+    return sorted;
   }
 
   /// Builds an [InputImage] from a [CameraImage] frame.

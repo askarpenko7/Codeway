@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:application/design_system/tokens/tokens.dart';
 
-/// Overlay that draws semi-transparent rounded rectangles over detected face
+/// Overlay that draws semi-transparent rounded rectangles over detected
 /// bounding boxes on top of the camera preview.
 ///
 /// The [faceRects] list should contain rectangles already transformed to
@@ -11,7 +11,7 @@ import 'package:application/design_system/tokens/tokens.dart';
 class DetectionOverlay extends StatelessWidget {
   const DetectionOverlay({super.key, required this.faceRects});
 
-  /// Face bounding boxes in screen coordinates.
+  /// Detection bounding boxes in screen coordinates.
   final List<Rect> faceRects;
 
   @override
@@ -26,7 +26,7 @@ class DetectionOverlay extends StatelessWidget {
 }
 
 /// CustomPainter that draws semi-transparent primary-colored rounded
-/// rectangles around detected faces.
+/// rectangles around detected boxes.
 ///
 /// Each bounding box is drawn with:
 /// - A semi-transparent primary fill (20% opacity).
