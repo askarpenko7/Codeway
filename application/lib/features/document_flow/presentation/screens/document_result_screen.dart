@@ -30,36 +30,47 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Obx(() {
-          final result = controller.result.value;
-          if (result == null) {
-            return _NotFoundState(onGoBack: () => Get.back());
-          }
+    return Obx(() {
+      final canPop = controller.isSaved.value || controller.result.value == null;
+      return PopScope(
+        canPop: canPop,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _handleBackAttempt(context);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: Obx(() {
+              final result = controller.result.value;
+              if (result == null) {
+                return _NotFoundState(onGoBack: () => Get.back());
+              }
 
-          return _DocumentResultLayout(
-            title: controller.title.value,
-            outputPath: result.outputPath,
-            pageCount: controller.pageCount,
-            fileSizeKb: controller.fileSizeKb,
-            createdAt: controller.isSaved.value
-                ? controller.createdAt.value
-                : null,
-            isSaved: controller.isSaved.value,
-            hasExtractedText: controller.extractedText.isNotEmpty,
-            hasPdf: controller.hasPdf,
-            onViewText: controller.viewText,
-            onOpenPdf: controller.openPdf,
-            onShare: controller.shareItem,
-            onSave: () => _handleSave(context),
-            onDelete: () => _showDeleteConfirmation(context),
-            onDone: controller.saveToHistory,
-          );
-        }),
-      ),
-    );
+              return _DocumentResultLayout(
+                title: controller.title.value,
+                outputPath: result.outputPath,
+                pageCount: controller.pageCount,
+                fileSizeKb: controller.fileSizeKb,
+                createdAt: controller.isSaved.value
+                    ? controller.createdAt.value
+                    : null,
+                isSaved: controller.isSaved.value,
+                hasExtractedText: controller.extractedText.isNotEmpty,
+                hasPdf: controller.hasPdf,
+                onBack: () => _handleBackAttempt(context),
+                onViewText: controller.viewText,
+                onOpenPdf: controller.openPdf,
+                onShare: controller.shareItem,
+                onSave: () => _handleSave(context),
+                onDelete: () => _showDeleteConfirmation(context),
+                onDone: controller.saveToHistory,
+              );
+            }),
+          ),
+        ),
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -74,6 +85,48 @@ class DocumentResultScreen extends GetView<DocumentResultController> {
         success ? 'Saved to gallery' : 'Failed to save to gallery',
       );
     }
+  }
+
+  void _handleBackAttempt(BuildContext context) {
+    if (controller.isSaved.value || controller.result.value == null) {
+      Get.back();
+      return;
+    }
+    _showUnsavedExitConfirmation(context);
+  }
+
+  void _showUnsavedExitConfirmation(BuildContext context) {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    showAppBottomSheet(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Leave without saving?', style: AppTypography.sheetTitle),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Your current result will not be saved to history. '
+            'Are you sure you want to leave this screen?',
+            style: AppTypography.sheetBody,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppSecondaryButton(
+            label: 'Leave Without Saving',
+            isDanger: true,
+            onPressed: () {
+              rootNav.pop();
+              Get.back();
+            },
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            label: 'Stay Here',
+            onPressed: () => rootNav.pop(),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showDeleteConfirmation(BuildContext context) {
@@ -183,6 +236,7 @@ class _DocumentResultLayout extends StatelessWidget {
     required this.isSaved,
     required this.hasExtractedText,
     required this.hasPdf,
+    required this.onBack,
     required this.onViewText,
     required this.onOpenPdf,
     required this.onShare,
@@ -203,6 +257,7 @@ class _DocumentResultLayout extends StatelessWidget {
   final bool isSaved;
   final bool hasExtractedText;
   final bool hasPdf;
+  final VoidCallback onBack;
   final VoidCallback onViewText;
   final VoidCallback onOpenPdf;
   final VoidCallback onShare;
@@ -214,7 +269,7 @@ class _DocumentResultLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const AppTopBar(title: 'PDF Created', showBack: true),
+        AppTopBar(title: 'PDF Created', showBack: true, onBack: onBack),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

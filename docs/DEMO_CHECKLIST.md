@@ -13,14 +13,14 @@ and bonus features are covered.
 - [x] Full-screen preview with pinch-to-zoom and B&W toggle
 - [x] Tap Done, verify item appears in Home
 - [x] Open capture modal, select Gallery
-- [ ] Pick a document image
-- [ ] Processing auto-detects as document
-- [ ] Document Result with PDF info and Open PDF
-- [ ] Swipe-to-delete a history item
-- [ ] Delete confirmation and snackbar
-- [ ] Kill app and relaunch to show persistence
-- [ ] Show an error state (e.g., image with no faces)
+- [x] Pick a document image
+- [x] Processing auto-detects as document
+- [x] Document Result with PDF info and Open PDF
+- [x] Swipe-to-delete a history item
+- [x] Delete confirmation and snackbar
+- [x] Kill app and relaunch to show persistence
+- [x] Show an error state (e.g., image with no faces)
 
 ## Bonus (if implemented)
-- [ ] Show extracted text (OCR)
-- [ ] Real-time camera overlay with face boxes
+- [x] Show extracted text (OCR)
+- [x] Real-time camera overlay with face boxes

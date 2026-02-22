@@ -28,33 +28,44 @@ class FaceResultScreen extends GetView<FaceResultController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Obx(() {
-          final result = controller.result.value;
-          if (result == null) {
-            return _NotFoundState(onGoBack: () => Get.back());
-          }
+    return Obx(() {
+      final canPop = controller.isSaved.value || controller.result.value == null;
+      return PopScope(
+        canPop: canPop,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _handleBackAttempt(context);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: Obx(() {
+              final result = controller.result.value;
+              if (result == null) {
+                return _NotFoundState(onGoBack: () => Get.back());
+              }
 
-          return _FaceResultLayout(
-            inputPath: result.inputPath,
-            outputPath: result.outputPath,
-            // Only show date for items loaded from history (already saved).
-            createdAt: controller.isSaved.value
-                ? controller.createdAt.value
-                : null,
-            isSaved: controller.isSaved.value,
-            onShare: controller.shareItem,
-            onSave: () => _handleSave(context),
-            onDelete: () => _showDeleteConfirmation(context),
-            onDone: controller.saveToHistory,
-            onExpand: () =>
-                _navigateToPreview(result.inputPath, result.outputPath),
-          );
-        }),
-      ),
-    );
+              return _FaceResultLayout(
+                inputPath: result.inputPath,
+                outputPath: result.outputPath,
+                // Only show date for items loaded from history (already saved).
+                createdAt: controller.isSaved.value
+                    ? controller.createdAt.value
+                    : null,
+                isSaved: controller.isSaved.value,
+                onBack: () => _handleBackAttempt(context),
+                onShare: controller.shareItem,
+                onSave: () => _handleSave(context),
+                onDelete: () => _showDeleteConfirmation(context),
+                onDone: controller.saveToHistory,
+                onExpand: () =>
+                    _navigateToPreview(result.inputPath, result.outputPath),
+              );
+            }),
+          ),
+        ),
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -69,6 +80,48 @@ class FaceResultScreen extends GetView<FaceResultController> {
         success ? 'Saved to gallery' : 'Failed to save to gallery',
       );
     }
+  }
+
+  void _handleBackAttempt(BuildContext context) {
+    if (controller.isSaved.value || controller.result.value == null) {
+      Get.back();
+      return;
+    }
+    _showUnsavedExitConfirmation(context);
+  }
+
+  void _showUnsavedExitConfirmation(BuildContext context) {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    showAppBottomSheet(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Leave without saving?', style: AppTypography.sheetTitle),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Your current result will not be saved to history. '
+            'Are you sure you want to leave this screen?',
+            style: AppTypography.sheetBody,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppSecondaryButton(
+            label: 'Leave Without Saving',
+            isDanger: true,
+            onPressed: () {
+              rootNav.pop();
+              Get.back();
+            },
+          ),
+          const SizedBox(height: 10),
+          AppSecondaryButton(
+            label: 'Stay Here',
+            onPressed: () => rootNav.pop(),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showDeleteConfirmation(BuildContext context) {
@@ -180,6 +233,7 @@ class _FaceResultLayout extends StatelessWidget {
     required this.outputPath,
     this.createdAt,
     required this.isSaved,
+    required this.onBack,
     required this.onShare,
     required this.onSave,
     required this.onDelete,
@@ -194,6 +248,7 @@ class _FaceResultLayout extends StatelessWidget {
   /// so the date label is hidden.
   final DateTime? createdAt;
   final bool isSaved;
+  final VoidCallback onBack;
   final VoidCallback onShare;
   final VoidCallback onSave;
   final VoidCallback onDelete;
@@ -204,7 +259,7 @@ class _FaceResultLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const AppTopBar(title: 'Face Result', showBack: true),
+        AppTopBar(title: 'Face Result', showBack: true, onBack: onBack),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

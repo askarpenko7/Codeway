@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -417,6 +418,11 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       _cameraController = controller;
 
       await controller.initialize();
+      try {
+        await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      } catch (error, stackTrace) {
+        _logError('lockCaptureOrientation', error, stackTrace);
+      }
       _log('initCamera controller initialized');
 
       if (isClosed ||
@@ -486,6 +492,14 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       }
     }
     isFlashOn.value = false;
+
+    if (controller != null) {
+      try {
+        await controller.unlockCaptureOrientation();
+      } catch (error, stackTrace) {
+        _logError('unlockCaptureOrientation', error, stackTrace);
+      }
+    }
 
     // Prevent UI from attempting to build with a disposed controller.
     _cameraController = null;

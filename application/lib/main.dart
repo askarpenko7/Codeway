@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -16,6 +17,9 @@ const String kHistoryBoxName = 'history';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
 
   // ── Image cache configuration ────────────────────────────────────────────
   // Limit in-memory image cache to prevent OOM on devices with 2 GB RAM.

@@ -36,7 +36,7 @@ abstract final class AppColors {
   static const Color textPrimary = Color(0xFFFFFFFF);
 
   /// Secondary text color (captions, dates, muted labels).
-  static const Color textSecondary = Color(0xFF6B6A75);
+  static const Color textSecondary = Color(0xFFA2A0B0);
 
   // ── Misc ───────────────────────────────────────────────────────────
   /// Divider / border color.
