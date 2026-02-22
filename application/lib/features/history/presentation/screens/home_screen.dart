@@ -85,7 +85,10 @@ class HomeScreen extends GetView<HomeController> {
   // Navigation
   // ---------------------------------------------------------------------------
 
-  Future<void> _onItemTap(HomeController homeController, HistoryItem item) async {
+  Future<void> _onItemTap(
+    HomeController homeController,
+    HistoryItem item,
+  ) async {
     _log('onItemTap -> id=${item.id}');
     await Get.toNamed(AppRoutes.historyDetail, arguments: item.id);
     // Refresh items when returning from the detail screen to ensure the list
@@ -172,7 +175,9 @@ class HomeScreen extends GetView<HomeController> {
       ),
     );
 
-    _log('showDeleteConfirmation result -> id=${item.id}, confirmed=$confirmed');
+    _log(
+      'showDeleteConfirmation result -> id=${item.id}, confirmed=$confirmed',
+    );
     return confirmed == true;
   }
 
@@ -297,7 +302,6 @@ class _HistoryList extends StatelessWidget {
           title: item.title,
           date: _formatDate(item.createdAt),
           thumbnailPath: item.thumbnailPath,
-          heroTag: 'history-thumbnail-${item.id}',
           onTap: () => onItemTap(item),
           confirmDismiss: () => onConfirmDismiss(item),
           onDismissed: () => onItemDismissed(item),

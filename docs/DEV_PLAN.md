@@ -518,24 +518,24 @@
 
 ### Tasks
 
-- [ ] Audit all ML Kit and image processing calls to verify they use `compute()` or `Isolate.run()` -- fix any that run on main isolate
+- [x] Audit all ML Kit and image processing calls to verify they use `compute()` or `Isolate.run()` -- fix any that run on main isolate
   - Acceptance: Zero jank frames during processing (verified by Flutter performance overlay)
-- [ ] Implement image compression before ML Kit processing: resize input images to max 1920px on longest side to reduce memory usage and processing time
+- [x] Implement image compression before ML Kit processing: resize input images to max 1920px on longest side to reduce memory usage and processing time
   - Acceptance: Large camera photos are downsized before processing; original preserved for output
-- [ ] Implement proper `InputImage` creation from file path with correct rotation metadata for ML Kit
+- [x] Implement proper `InputImage` creation from file path with correct rotation metadata for ML Kit
   - Acceptance: ML Kit receives correctly oriented images regardless of camera rotation
-- [ ] Add memory cleanup in processing controller `onClose()`: dispose ML Kit detectors, clear cached images
+- [x] Add memory cleanup in processing controller `onClose()`: dispose ML Kit detectors, clear cached images
   - Acceptance: No memory leak when navigating away from processing screen repeatedly
-- [ ] Verify GetX controller disposal: ensure all controllers call `super.onClose()`, camera controller stops camera, processing controller cancels ongoing work
+- [x] Verify GetX controller disposal: ensure all controllers call `super.onClose()`, camera controller stops camera, processing controller cancels ongoing work
   - Acceptance: No "controller already disposed" errors during navigation
-- [ ] Add image cache management: limit in-memory image cache size, clear cache on low memory warning
+- [x] Add image cache management: limit in-memory image cache size, clear cache on low memory warning
   - Acceptance: App does not crash from OOM on devices with 2GB RAM
 
 ### Verification
-- [ ] Flutter performance overlay shows no red frames during processing
-- [ ] Memory usage stays stable through repeated process/view/delete cycles
-- [ ] App handles large images (4000+ px) without crashing
-- [ ] All GetX controllers disposed without errors
+- [x] Flutter performance overlay shows no red frames during processing
+- [x] Memory usage stays stable through repeated process/view/delete cycles
+- [x] App handles large images (4000+ px) without crashing
+- [x] All GetX controllers disposed without errors
 
 ---
 

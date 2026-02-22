@@ -6,7 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Utility for normalizing EXIF orientation in image files.
+/// Utility for normalizing EXIF orientation and compressing images.
 ///
 /// Camera-captured photos on iOS (and some Android devices) embed EXIF
 /// orientation metadata rather than physically rotating the pixel data.
@@ -20,6 +20,11 @@ import 'package:path_provider/path_provider.dart';
 /// sees and no residual EXIF orientation tag, so ML Kit can process it
 /// reliably.
 ///
+/// Additionally, images larger than [_maxMlKitDimension] pixels on the
+/// longest side are resized down to reduce memory usage and processing
+/// time for ML Kit. The original full-resolution image is preserved for
+/// output compositing.
+///
 /// **Important:** The `image` package v4 bakes EXIF orientation into the
 /// pixel data during JPEG decoding and clears the orientation tag from
 /// the decoded [img.Image]. Therefore checking `decoded.exif` after
@@ -29,11 +34,22 @@ import 'package:path_provider/path_provider.dart';
 /// The heavy image decoding and re-encoding runs in an isolate to avoid
 /// blocking the UI thread.
 abstract final class ImageOrientation {
+  /// Maximum dimension (width or height) for images fed to ML Kit.
+  ///
+  /// 1920 px is sufficient for accurate face detection and text recognition
+  /// while keeping memory usage manageable for devices with 2 GB RAM.
+  static const int _maxMlKitDimension = 1920;
+
   /// Returns a file path to an orientation-normalized copy of [imagePath].
   ///
   /// If the image has no EXIF orientation (or orientation == 1, meaning
-  /// already upright), the original [imagePath] is returned unchanged and
-  /// no extra file is created.
+  /// already upright) **and** is smaller than [_maxMlKitDimension], the
+  /// original [imagePath] is returned unchanged and no extra file is created.
+  ///
+  /// When the image has non-trivial EXIF orientation, the pixel data is
+  /// rotated to match the visual orientation. When the longest side exceeds
+  /// [_maxMlKitDimension], the image is resized down to fit. Both operations
+  /// can occur in the same pass.
   ///
   /// The normalized file is written to the application's cache directory
   /// (persistent across app restarts on iOS/Android, unlike the system
@@ -70,10 +86,12 @@ abstract final class ImageOrientation {
 
     final originalBytes = await file.readAsBytes();
 
-    // Run the heavy decode + bake + encode in an isolate.
-    final result = await Isolate.run(() => _normalizeBytes(originalBytes));
+    // Run the heavy decode + bake + compress + encode in an isolate.
+    final result = await Isolate.run(
+      () => _normalizeAndCompressBytes(originalBytes),
+    );
 
-    // If null, no rotation was needed -- return original path.
+    // If null, no rotation or compression was needed -- return original path.
     if (result == null) {
       return imagePath;
     }
@@ -84,8 +102,25 @@ abstract final class ImageOrientation {
     return cachedFile.path;
   }
 
-  /// Decodes the image, applies EXIF orientation to the pixel data, and
-  /// re-encodes as JPEG.
+  /// Clears all cached normalized/compressed files from disk.
+  ///
+  /// Call this when processing is complete or when the processing controller
+  /// is disposed to free disk space used by intermediate files.
+  static Future<void> clearCache() async {
+    try {
+      final cacheDir = await getApplicationCacheDirectory();
+      final normalizedDir = Directory(p.join(cacheDir.path, 'normalized'));
+      if (await normalizedDir.exists()) {
+        await normalizedDir.delete(recursive: true);
+      }
+    } catch (_) {
+      // Silently ignore cache cleanup errors.
+    }
+  }
+
+  /// Decodes the image, applies EXIF orientation to the pixel data, resizes
+  /// if the longest side exceeds [_maxMlKitDimension], and re-encodes as
+  /// JPEG.
   ///
   /// **Key insight:** The `image` package v4 already bakes EXIF orientation
   /// into pixel data during JPEG decoding and clears the orientation tag
@@ -99,19 +134,49 @@ abstract final class ImageOrientation {
   /// pixels) and re-encode as an upright JPEG.
   ///
   /// Returns `null` if the image already has orientation == 1 (upright)
-  /// or has no orientation tag, meaning no normalization is needed.
+  /// **and** is within the size limit, meaning no processing is needed.
   ///
   /// This is a static function with no captured state, safe for
   /// [Isolate.run].
-  static Uint8List? _normalizeBytes(Uint8List bytes) {
+  static Uint8List? _normalizeAndCompressBytes(Uint8List bytes) {
     // Read raw EXIF from the file bytes BEFORE full decode.
     // decodeJpgExif parses only the EXIF APP1 marker -- fast and reliable.
     final rawExif = img.decodeJpgExif(bytes);
     final hasOrientation = rawExif?.imageIfd.hasOrientation ?? false;
     final orientation = hasOrientation ? rawExif!.imageIfd.orientation : 1;
 
-    if (!hasOrientation || orientation == 1) {
-      return null;
+    final needsRotation = hasOrientation && orientation != 1;
+
+    // Quick-check the image dimensions to decide if compression is needed.
+    // For JPEG files, we can read dimensions from the EXIF/header without
+    // a full decode. For simplicity and reliability across all formats, we
+    // do a full decode below (which also handles orientation baking).
+    // However, if we know neither rotation nor compression is needed, we
+    // can try a lightweight dimensions check first.
+    if (!needsRotation) {
+      // Peek at dimensions with a full decode. This is acceptable because
+      // the alternative (a separate dimension-only codec) adds complexity
+      // with minimal gain -- this path only triggers when there is no EXIF
+      // rotation, and the decode result is reused for compression.
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) {
+        throw StateError(
+          'Failed to decode image for orientation normalization.',
+        );
+      }
+
+      final longestSide = decoded.width >= decoded.height
+          ? decoded.width
+          : decoded.height;
+
+      if (longestSide <= _maxMlKitDimension) {
+        // Image is upright and within size limit -- no work needed.
+        return null;
+      }
+
+      // Image is upright but too large -- compress only.
+      final resized = _resizeToFit(decoded);
+      return Uint8List.fromList(img.encodeJpg(resized, quality: 92));
     }
 
     // Full decode -- the image package v4 auto-bakes the EXIF orientation
@@ -121,7 +186,27 @@ abstract final class ImageOrientation {
       throw StateError('Failed to decode image for orientation normalization.');
     }
 
+    // Check if compression is also needed after rotation.
+    final longestSide = decoded.width >= decoded.height
+        ? decoded.width
+        : decoded.height;
+
+    if (longestSide > _maxMlKitDimension) {
+      final resized = _resizeToFit(decoded);
+      return Uint8List.fromList(img.encodeJpg(resized, quality: 92));
+    }
+
     // Re-encode as upright JPEG (no orientation tag in the output).
     return Uint8List.fromList(img.encodeJpg(decoded, quality: 95));
+  }
+
+  /// Resizes [image] so the longest side equals [_maxMlKitDimension],
+  /// preserving aspect ratio.
+  static img.Image _resizeToFit(img.Image image) {
+    if (image.width >= image.height) {
+      return img.copyResize(image, width: _maxMlKitDimension);
+    } else {
+      return img.copyResize(image, height: _maxMlKitDimension);
+    }
   }
 }

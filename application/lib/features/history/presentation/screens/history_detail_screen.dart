@@ -142,10 +142,7 @@ class HistoryDetailScreen extends GetView<HistoryDetailController> {
             },
           ),
           const SizedBox(height: 10),
-          AppSecondaryButton(
-            label: 'Cancel',
-            onPressed: () => rootNav.pop(),
-          ),
+          AppSecondaryButton(label: 'Cancel', onPressed: () => rootNav.pop()),
         ],
       ),
     );
@@ -247,15 +244,12 @@ class _FaceDetailLayout extends StatelessWidget {
                 // Before/after slider. Expanded so it fills available
                 // vertical space and tall images don't overflow.
                 Expanded(
-                  child: Hero(
-                    tag: 'history-thumbnail-${item.id}',
-                    child: GestureDetector(
-                      onTap: onExpand,
-                      child: BeforeAfterSlider(
-                        beforeImagePath: item.inputImagePath,
-                        afterImagePath: displayPath,
-                        onExpandTap: onExpand,
-                      ),
+                  child: GestureDetector(
+                    onTap: onExpand,
+                    child: BeforeAfterSlider(
+                      beforeImagePath: item.inputImagePath,
+                      afterImagePath: displayPath,
+                      onExpandTap: onExpand,
                     ),
                   ),
                 ),
@@ -356,13 +350,10 @@ class _DocumentDetailLayout extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 // Document preview with expand button (opens PDF)
-                Hero(
-                  tag: 'history-thumbnail-${item.id}',
-                  child: _DocumentThumbnailWithExpand(
-                    outputPath: displayPath,
-                    hasPdf: item.pdfPath != null,
-                    onOpenPdf: onOpenPdf,
-                  ),
+                _DocumentThumbnailWithExpand(
+                  outputPath: displayPath,
+                  hasPdf: item.pdfPath != null,
+                  onOpenPdf: onOpenPdf,
                 ),
 
                 // Document title + metadata (centered)
@@ -496,8 +487,7 @@ class _DocumentThumbnailWithExpand extends StatelessWidget {
                   fit: BoxFit.contain,
                   width: double.infinity,
                   height: double.infinity,
-                  errorBuilder:
-                      (_, _, _) => const Center(child: AppPdfBadge()),
+                  errorBuilder: (_, _, _) => const Center(child: AppPdfBadge()),
                 ),
               ),
               // Expand button (bottom-right) -- opens PDF in system viewer

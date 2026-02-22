@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
 import 'package:get/get.dart';
 
 import 'package:application/app/routes.dart';
+import 'package:application/core/utils/image_orientation.dart';
 import 'package:application/features/document_flow/data/services/document_processing_service.dart';
 import 'package:application/features/face_flow/data/services/face_processing_service.dart';
 import 'package:application/features/history/domain/enums/processing_type.dart';
@@ -87,8 +89,22 @@ class ProcessingController extends GetxController {
 
   @override
   void onClose() {
+    // Cancel any in-progress processing so isolate callbacks do not attempt
+    // to update disposed reactive state.
+    isCancelled.value = true;
+
+    // Dispose ML Kit detectors held by the processing services.
     _faceProcessingService.dispose();
     _documentProcessingService.dispose();
+
+    // Clear the normalized/compressed image cache to free disk space.
+    ImageOrientation.clearCache();
+
+    // Evict cached images from Flutter's in-memory image cache to reduce
+    // memory pressure after navigating away from the processing screen.
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+
     super.onClose();
   }
 
@@ -251,13 +267,17 @@ class ProcessingController extends GetxController {
 
     final ext = imagePath.split('.').last.toLowerCase();
     const validExtensions = {
-      'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif',
+      'jpg',
+      'jpeg',
+      'png',
+      'gif',
+      'bmp',
+      'webp',
+      'heic',
+      'heif',
     };
     if (!validExtensions.contains(ext)) {
-      _setError(
-        type: 'generic',
-        message: 'Unsupported image format: .$ext',
-      );
+      _setError(type: 'generic', message: 'Unsupported image format: .$ext');
       return false;
     }
 

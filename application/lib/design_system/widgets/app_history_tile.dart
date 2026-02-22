@@ -137,7 +137,11 @@ class AppHistoryTile extends StatelessWidget {
       child: SizedBox(width: 48, height: 48, child: _buildThumbnail()),
     );
     if (heroTag != null) {
-      return Hero(tag: heroTag!, child: thumbnail);
+      return Hero(
+        tag: heroTag!,
+        transitionOnUserGestures: true,
+        child: thumbnail,
+      );
     }
     return thumbnail;
   }

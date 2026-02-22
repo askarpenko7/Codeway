@@ -24,6 +24,7 @@ class ImageFlowApp extends StatelessWidget {
       title: 'ImageFlow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      defaultTransition: Transition.native,
       initialBinding: InitialBinding(),
       initialRoute: AppRoutes.home,
       getPages: AppRoutes.pages,

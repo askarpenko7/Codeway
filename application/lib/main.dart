@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'package:application/core/services/image_cache_manager.dart';
 import 'package:application/core/utils/file_paths.dart';
 import 'package:application/features/history/data/models/history_item_model.dart';
 
@@ -15,6 +16,16 @@ const String kHistoryBoxName = 'history';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // ── Image cache configuration ────────────────────────────────────────────
+  // Limit in-memory image cache to prevent OOM on devices with 2 GB RAM.
+  // Must be called after ensureInitialized() so PaintingBinding is ready.
+  ImageCacheManager.configure();
+
+  // Register a system memory pressure observer that clears the image cache
+  // when the OS signals low memory (iOS didReceiveMemoryWarning, Android
+  // onTrimMemory).
+  WidgetsBinding.instance.addObserver(MemoryPressureObserver());
 
   // ── File paths initialisation ────────────────────────────────────────────
   // Must be called before Hive or any service that reads stored file paths,
