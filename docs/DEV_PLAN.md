@@ -583,7 +583,7 @@
 
 ### Tasks
 
-- [ ] Create `README.md` in project root with sections:
+- [x] Create `README.md` in project root with sections:
   - Project overview and screenshots
   - Architecture overview (clean architecture diagram, layer descriptions)
   - Tech stack and dependencies table
@@ -593,9 +593,9 @@
   - Bonus features implemented and rationale
   - Known limitations
   - Acceptance: README is comprehensive enough for a reviewer to set up and understand the project in 5 minutes
-- [ ] Verify clean build: `flutter clean && flutter pub get && flutter build ios --no-codesign` and `flutter build apk --debug` both succeed without errors
+- [x] Verify clean build: `flutter clean && flutter pub get && flutter build ios --no-codesign` and `flutter build apk --debug` both succeed without errors
   - Acceptance: Both builds complete successfully
-- [ ] Create demo recording checklist (`docs/DEMO_CHECKLIST.md`):
+- [x] Create demo recording checklist (`docs/DEMO_CHECKLIST.md`):
   - [ ] Show Home screen (empty state)
   - [ ] Open capture modal, select Camera
   - [ ] Camera screen with flash toggle and flip
@@ -615,14 +615,14 @@
   - [ ] Kill app and relaunch to show persistence
   - [ ] Show an error state (e.g., image with no faces)
   - Acceptance: Checklist covers all required features and bonus features
-- [ ] Run `flutter analyze` and fix all warnings/errors
+- [x] Run `flutter analyze` and fix all warnings/errors
   - Acceptance: Zero analysis issues
 
 ### Verification
-- [ ] README is present and complete
-- [ ] App builds for iOS and Android without errors
-- [ ] Demo checklist covers all required and bonus features
-- [ ] `flutter analyze` reports zero issues
+- [x] README is present and complete
+- [x] App builds for iOS and Android without errors
+- [x] Demo checklist covers all required and bonus features
+- [x] `flutter analyze` reports zero issues
 
 ---
 

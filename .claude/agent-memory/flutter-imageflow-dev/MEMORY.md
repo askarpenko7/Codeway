@@ -1,3 +1,10 @@
+## Project structure
+- Flutter app lives in `application/` (root has docs + README).
+- Feature-first layout under `application/lib/`: `features/capture`, `features/processing`, `features/face_flow`, `features/document_flow`, `features/history`.
+- Shared modules: `application/lib/core` and `application/lib/design_system`.
+
+## Notable implementation details
+- Document perspective correction is intentionally simplified to an axis-aligned crop in `features/document_flow/data/services/perspective_transform_service.dart` with isolate offloading.
 # ImageFlow Project Memory
 
 ## Project Structure

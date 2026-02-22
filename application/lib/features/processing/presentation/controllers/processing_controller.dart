@@ -124,7 +124,7 @@ class ProcessingController extends GetxController {
   /// Catches [NoFacesDetectedException] for the `no_faces` state and
   /// [NoTextDetectedException] for the `no_text` state.
   Future<void> start() async {
-    _resetState();
+    _resetProcessingState();
 
     // Validate the image file before processing.
     if (!_validateImageFile()) return;
@@ -285,7 +285,7 @@ class ProcessingController extends GetxController {
   }
 
   /// Resets all reactive state for a fresh processing run.
-  void _resetState() {
+  void _resetProcessingState() {
     currentStep.value = ProcessingStep.detecting;
     progress.value = 0.0;
     isCancelled.value = false;

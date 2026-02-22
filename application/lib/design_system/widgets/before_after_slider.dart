@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../tokens/colors.dart';
 import '../tokens/radii.dart';
@@ -21,7 +22,7 @@ import '../tokens/shadows.dart';
 /// - Expand icon button (36px, semi-transparent with blur) in bottom-right
 ///
 /// This is a [StatefulWidget] because it tracks the slider drag position
-/// internally. No external state management is needed.
+/// internally using GetX reactive state (no setState).
 class BeforeAfterSlider extends StatefulWidget {
   /// Creates a before/after comparison slider.
   ///
@@ -54,15 +55,15 @@ class BeforeAfterSlider extends StatefulWidget {
 }
 
 class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
-  late double _sliderPosition;
+  late final RxDouble _sliderPosition;
 
   /// The image aspect ratio (width / height), resolved asynchronously.
-  double? _imageAspectRatio;
+  final Rx<double?> _imageAspectRatio = Rx<double?>(null);
 
   @override
   void initState() {
     super.initState();
-    _sliderPosition = widget.initialPosition.clamp(0.0, 1.0);
+    _sliderPosition = widget.initialPosition.clamp(0.0, 1.0).obs;
     _resolveImageAspectRatio();
   }
 
@@ -70,8 +71,16 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
   void didUpdateWidget(BeforeAfterSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.beforeImagePath != widget.beforeImagePath) {
+      _imageAspectRatio.value = null;
       _resolveImageAspectRatio();
     }
+  }
+
+  @override
+  void dispose() {
+    _sliderPosition.close();
+    _imageAspectRatio.close();
+    super.dispose();
   }
 
   Future<void> _resolveImageAspectRatio() async {
@@ -81,53 +90,50 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
     final codec = await instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     final image = frame.image;
-    if (mounted) {
-      setState(() {
-        _imageAspectRatio = image.width / image.height;
-      });
+    if (!mounted) {
+      image.dispose();
+      codec.dispose();
+      return;
     }
+    _imageAspectRatio.value = image.width / image.height;
     image.dispose();
     codec.dispose();
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details, double maxWidth) {
-    setState(() {
-      _sliderPosition = (_sliderPosition + details.delta.dx / maxWidth).clamp(
-        0.0,
-        1.0,
-      );
-    });
+    _sliderPosition.value =
+        (_sliderPosition.value + details.delta.dx / maxWidth).clamp(0.0, 1.0);
   }
 
   @override
   Widget build(BuildContext context) {
-    // While the image dimensions are being resolved, render an empty
-    // placeholder so there is no visible flash of a wrong aspect ratio.
-    if (_imageAspectRatio == null) return const SizedBox.shrink();
-
     // Use LayoutBuilder to compute the exact image display size within
     // the available space (contain-fit logic), then size the container to
     // match the photo dimensions exactly — no background visible.
     return LayoutBuilder(
-      builder: (context, constraints) {
+      builder: (context, constraints) => Obx(() {
+        final aspectRatio = _imageAspectRatio.value;
+        if (aspectRatio == null) return const SizedBox.shrink();
+        final sliderPosition = _sliderPosition.value;
+
         final maxW = constraints.maxWidth;
         final maxH = constraints.hasBoundedHeight
             ? constraints.maxHeight
-            : maxW / _imageAspectRatio!;
+            : maxW / aspectRatio;
 
         // Contain-fit: pick the dimension that fits, compute the other.
         double displayW, displayH;
-        if (maxW / maxH > _imageAspectRatio!) {
+        if (maxW / maxH > aspectRatio) {
           // Available space is wider than image — height-limited.
           displayH = maxH;
-          displayW = maxH * _imageAspectRatio!;
+          displayW = maxH * aspectRatio;
         } else {
           // Available space is taller than image — width-limited.
           displayW = maxW;
-          displayH = maxW / _imageAspectRatio!;
+          displayH = maxW / aspectRatio;
         }
 
-        final sliderX = displayW * _sliderPosition;
+        final sliderX = displayW * sliderPosition;
 
         return Center(
           child: ClipRRect(
@@ -179,7 +185,7 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
             ),
           ),
         );
-      },
+      }),
     );
   }
 }
