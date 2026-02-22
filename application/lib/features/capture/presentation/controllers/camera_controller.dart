@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -30,6 +33,12 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Whether camera permission has been granted.
   final RxBool hasPermission = false.obs;
+
+  /// Whether a permission request is currently in progress.
+  final RxBool isRequestingPermission = false.obs;
+
+  /// Whether the last camera initialization attempt failed.
+  final RxBool hasInitError = false.obs;
 
   /// Whether the flash/torch is currently on.
   final RxBool isFlashOn = false.obs;
@@ -75,11 +84,60 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// Whether the image stream is currently active.
   bool _isStreaming = false;
 
-  /// Tracks whether the camera was fully initialized before the app went to
-  /// background. This prevents the lifecycle handler from interfering with the
-  /// initial permission request flow, where the system permission dialog causes
-  /// inactive/resumed transitions before the camera has ever been set up.
-  bool _wasInitializedBeforePause = false;
+  /// Tracks whether the camera was active or initializing before the app went
+  /// to background. This prevents the lifecycle handler from interfering with
+  /// the initial permission request flow, where the system permission dialog
+  /// causes inactive/resumed transitions before the camera has ever been set up.
+  bool _wasCameraActiveBeforePause = false;
+
+  /// Whether the camera controller is currently disposing.
+  ///
+  /// Used to avoid re-initializing the camera while the previous controller is
+  /// still releasing resources (e.g. fast lock/unlock cycles).
+  bool _isDisposing = false;
+
+  /// Whether a resume-triggered initialization is pending while disposal runs.
+  bool _pendingResumeInit = false;
+
+  /// Whether a camera initialization is currently in progress.
+  final RxBool isInitializing = false.obs;
+
+  /// Debounce timer used to treat `inactive` as a transient lifecycle state.
+  ///
+  /// iOS can emit `inactive` during brief transitions (permission sheets,
+  /// Control Center, quick lock/unlock). We delay disposal and cancel if the
+  /// app returns quickly to avoid unnecessary teardown/reinit loops.
+  Timer? _inactiveDisposeDebounce;
+
+  static const Duration _inactiveDisposeDelay = Duration(milliseconds: 350);
+
+  /// Monotonic counter used to invalidate in-flight init calls.
+  int _initGeneration = 0;
+
+  void _log(String message) {
+    if (!(kDebugMode || kProfileMode)) return;
+    final timestamp = DateTime.now().toIso8601String();
+    debugPrint(
+      '[AppCameraController] $timestamp $message | '
+      'init=${isInitialized.value}, '
+      'initing=${isInitializing.value}, '
+      'reqPerm=${isRequestingPermission.value}, '
+      'err=${hasInitError.value}, '
+      'disposing=$_isDisposing, '
+      'gen=$_initGeneration, '
+      'pending=$_pendingResumeInit, '
+      'inactiveDebounce=${_inactiveDisposeDebounce != null}',
+    );
+  }
+
+  void _logError(String context, Object error, StackTrace stackTrace) {
+    if (!(kDebugMode || kProfileMode)) return;
+    final timestamp = DateTime.now().toIso8601String();
+    final firstLine = stackTrace.toString().split('\n').first;
+    debugPrint(
+      '[AppCameraController] $timestamp ERROR $context: $error | $firstLine',
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Lifecycle
@@ -88,6 +146,7 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   @override
   void onInit() {
     super.onInit();
+    _log('onInit');
     WidgetsBinding.instance.addObserver(this);
     _detectionService = RealtimeDetectionService();
     _checkPermissionAndInit();
@@ -95,7 +154,10 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _log('onClose');
     WidgetsBinding.instance.removeObserver(this);
+    _cancelInactiveDisposeDebounce(reason: 'onClose');
+    _pendingResumeInit = false;
     _disposeCamera();
     _detectionService?.dispose();
     _detectionService = null;
@@ -104,29 +166,126 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _log('lifecycle changed: $state');
     switch (state) {
+      case AppLifecycleState.resumed:
+        _cancelInactiveDisposeDebounce(reason: 'resumed');
+        _handleAppResumed();
+        return;
       case AppLifecycleState.inactive:
+        _handleAppInactive();
+        return;
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
-        // Only dispose and mark for reinit if the camera was actually running.
-        // This avoids interfering with the initial permission request flow,
-        // where the system dialog triggers inactive/resumed transitions before
-        // the camera has ever been initialized.
-        _wasInitializedBeforePause = isInitialized.value;
-        if (_wasInitializedBeforePause) {
-          _disposeCamera();
-        }
-      case AppLifecycleState.resumed:
-        // Do not re-init if the camera was paused because a route was pushed
-        // on top -- the camera screen is still not visible.
-        if (_wasInitializedBeforePause &&
-            !isInitialized.value &&
-            !_pausedByRoute) {
-          _wasInitializedBeforePause = false;
-          _recheckPermissionAndInit();
-        }
+        _cancelInactiveDisposeDebounce(reason: '$state');
+        _handleAppPaused(trigger: '$state');
+        return;
     }
+  }
+
+  void _handleAppInactive() {
+    _log('handleAppInactive start');
+    _scheduleInactiveDisposeDebounce();
+  }
+
+  void _scheduleInactiveDisposeDebounce() {
+    _inactiveDisposeDebounce?.cancel();
+
+    final wasActive = _cameraController != null || isInitializing.value;
+    _wasCameraActiveBeforePause = wasActive;
+    _log(
+      'inactive debounce decision: '
+      'wasActive=$wasActive pausedByRoute=$_pausedByRoute',
+    );
+
+    if (!wasActive || _pausedByRoute) {
+      return;
+    }
+
+    _inactiveDisposeDebounce = Timer(_inactiveDisposeDelay, () {
+      final lifecycleState = WidgetsBinding.instance.lifecycleState;
+      final canDispose =
+          lifecycleState != AppLifecycleState.resumed &&
+          !_pausedByRoute &&
+          (_cameraController != null || isInitializing.value);
+
+      _log(
+        'inactive debounce fired: '
+        'lifecycle=$lifecycleState canDispose=$canDispose',
+      );
+      _inactiveDisposeDebounce = null;
+
+      if (canDispose) {
+        _handleAppPaused(trigger: 'inactive-debounce');
+      } else {
+        _log('inactive debounce skipped dispose');
+      }
+    });
+    _log(
+      'inactive debounce scheduled: '
+      '${_inactiveDisposeDelay.inMilliseconds}ms',
+    );
+  }
+
+  void _cancelInactiveDisposeDebounce({required String reason}) {
+    if (_inactiveDisposeDebounce == null) return;
+    _inactiveDisposeDebounce?.cancel();
+    _inactiveDisposeDebounce = null;
+    _log('inactive debounce cancelled: $reason');
+  }
+
+  void _handleAppPaused({required String trigger}) {
+    // Only dispose and mark for reinit if the camera was actually active.
+    // This avoids interfering with the initial permission request flow,
+    // where the system dialog triggers inactive/resumed transitions before
+    // the camera has ever been initialized.
+    _log('handleAppPaused start: trigger=$trigger');
+    _wasCameraActiveBeforePause =
+        _cameraController != null || isInitializing.value || _pendingResumeInit;
+    _log(
+      'handleAppPaused decision: '
+      'wasActive=$_wasCameraActiveBeforePause pausedByRoute=$_pausedByRoute',
+    );
+    if (_wasCameraActiveBeforePause) {
+      _disposeCamera();
+    }
+  }
+
+  void _handleAppResumed() {
+    _log(
+      'handleAppResumed start: pausedByRoute=$_pausedByRoute, '
+      'wasActive=$_wasCameraActiveBeforePause',
+    );
+    // Do not re-init if the camera was paused because a route was pushed
+    // on top -- the camera screen is still not visible.
+    final shouldReinit =
+        !_pausedByRoute &&
+        !isInitialized.value &&
+        !isInitializing.value &&
+        !isRequestingPermission.value &&
+        (_wasCameraActiveBeforePause ||
+            (hasPermission.value && _cameraController == null));
+
+    _log(
+      'handleAppResumed decision: '
+      'shouldReinit=$shouldReinit hasPermission=${hasPermission.value}',
+    );
+
+    if (!shouldReinit) {
+      if (_pausedByRoute) {
+        _wasCameraActiveBeforePause = false;
+      }
+      return;
+    }
+
+    _wasCameraActiveBeforePause = false;
+    if (_isDisposing) {
+      _pendingResumeInit = true;
+      _log('handleAppResumed deferred: dispose in progress');
+      return;
+    }
+    _recheckPermissionAndInit();
   }
 
   // ---------------------------------------------------------------------------
@@ -135,10 +294,24 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Checks camera permission and initializes the camera if granted.
   Future<void> _checkPermissionAndInit() async {
-    final granted = await _permissionService.requestCamera();
-    hasPermission.value = granted;
-    if (granted) {
-      await _initCamera();
+    _log('checkPermission start');
+    isRequestingPermission.value = true;
+    try {
+      final granted = await _permissionService.requestCamera();
+      hasPermission.value = granted;
+      if (granted) {
+        _log('checkPermission granted');
+        await _initCamera();
+      } else {
+        hasInitError.value = false;
+        _log('checkPermission denied');
+      }
+    } catch (error, stackTrace) {
+      hasPermission.value = false;
+      hasInitError.value = true;
+      _logError('checkPermission', error, stackTrace);
+    } finally {
+      isRequestingPermission.value = false;
     }
   }
 
@@ -149,18 +322,53 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// check would crash the app on iOS (SIGKILL). This method gates
   /// reinitialization on a fresh permission check.
   Future<void> _recheckPermissionAndInit() async {
-    final granted = await _permissionService.requestCamera();
-    hasPermission.value = granted;
-    if (granted) {
-      await _initCamera();
+    _log('recheckPermission start');
+    isRequestingPermission.value = true;
+    try {
+      final granted = await _permissionService.requestCamera();
+      hasPermission.value = granted;
+      if (granted) {
+        _log('recheckPermission granted');
+        await _initCamera();
+      } else {
+        hasInitError.value = false;
+        _log('recheckPermission denied');
+      }
+    } catch (error, stackTrace) {
+      hasPermission.value = false;
+      hasInitError.value = true;
+      _logError('recheckPermission', error, stackTrace);
+    } finally {
+      isRequestingPermission.value = false;
     }
   }
 
   /// Initializes the camera with the currently selected lens direction.
   Future<void> _initCamera() async {
+    if (isInitializing.value) {
+      _log('initCamera skipped');
+      return;
+    }
+    if (_isDisposing) {
+      _pendingResumeInit = true;
+      _log('initCamera deferred: dispose in progress');
+      return;
+    }
+    isInitializing.value = true;
+    hasInitError.value = false;
+    final initGeneration = ++_initGeneration;
+    _log('initCamera start: gen=$initGeneration');
+
     try {
       _cameras = await availableCameras();
-      if (_cameras.isEmpty) return;
+      _log('initCamera cameras found: ${_cameras.length}');
+      if (_cameras.isEmpty) {
+        _log('initCamera abort: no cameras available');
+        if (initGeneration == _initGeneration) {
+          hasInitError.value = true;
+        }
+        return;
+      }
 
       final direction = isFrontCamera.value
           ? CameraLensDirection.front
@@ -171,21 +379,44 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
           _cameras.first;
 
       _activeCamera = camera;
+      _log('initCamera selected: ${camera.lensDirection} ${camera.name}');
 
-      _cameraController = CameraController(
+      final controller = CameraController(
         camera,
         ResolutionPreset.high,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.nv21,
       );
+      _cameraController = controller;
 
-      await _cameraController!.initialize();
+      await controller.initialize();
+      _log('initCamera controller initialized');
+
+      if (isClosed ||
+          _isDisposing ||
+          _cameraController != controller ||
+          initGeneration != _initGeneration) {
+        _log('initCamera aborted after init: state changed');
+        await controller.dispose();
+        return;
+      }
+
       isInitialized.value = true;
+      _log('initCamera complete');
 
       // Start the real-time face detection image stream.
       _startImageStream();
-    } catch (_) {
-      isInitialized.value = false;
+    } catch (error, stackTrace) {
+      _logError('initCamera', error, stackTrace);
+      if (initGeneration == _initGeneration) {
+        isInitialized.value = false;
+        hasInitError.value = true;
+      }
+    } finally {
+      if (initGeneration == _initGeneration) {
+        isInitializing.value = false;
+        _log('initCamera end');
+      }
     }
   }
 
@@ -194,25 +425,48 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// Explicitly turns off the flash before disposal to prevent the torch
   /// from staying on after navigating away from the camera screen.
   Future<void> _disposeCamera() async {
+    if (_isDisposing) {
+      _log('disposeCamera skipped');
+      return;
+    }
+    _log('disposeCamera start');
+    _isDisposing = true;
+    _initGeneration++;
+    isInitializing.value = false;
+
+    // Mark as not initialized immediately so resume logic can trigger re-init
+    // even if disposal is still in progress.
+    isInitialized.value = false;
+
     // Stop image stream before disposing the camera.
     await _stopImageStream();
     detectedFaces.value = <Rect>[];
 
-    isInitialized.value = false;
-
     // Turn off flash/torch before disposing to prevent it staying on.
-    if (isFlashOn.value && _cameraController != null) {
+    final controller = _cameraController;
+    if (isFlashOn.value && controller != null) {
       try {
-        await _cameraController!.setFlashMode(FlashMode.off);
-      } catch (_) {
+        await controller.setFlashMode(FlashMode.off);
+      } catch (error, stackTrace) {
+        _logError('disposeCamera flash off', error, stackTrace);
         // Ignore errors -- the camera may already be in a bad state.
       }
     }
     isFlashOn.value = false;
 
-    await _cameraController?.dispose();
+    // Prevent UI from attempting to build with a disposed controller.
     _cameraController = null;
     _activeCamera = null;
+    await controller?.dispose();
+
+    _isDisposing = false;
+    _log('disposeCamera end');
+
+    if (_pendingResumeInit && !isClosed) {
+      _pendingResumeInit = false;
+      _log('disposeCamera pending resume -> reinit');
+      await _recheckPermissionAndInit();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -221,23 +475,33 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Starts the camera image stream and feeds frames to the detection service.
   void _startImageStream() {
-    if (_cameraController == null || _isStreaming) return;
+    if (_cameraController == null || _isStreaming) {
+      _log('startImageStream skipped');
+      return;
+    }
 
     try {
       _cameraController!.startImageStream(_onCameraFrame);
       _isStreaming = true;
-    } catch (_) {
+      _log('startImageStream started');
+    } catch (error, stackTrace) {
+      _logError('startImageStream', error, stackTrace);
       // Some devices may not support image streaming; fail gracefully.
     }
   }
 
   /// Stops the camera image stream.
   Future<void> _stopImageStream() async {
-    if (!_isStreaming || _cameraController == null) return;
+    if (!_isStreaming || _cameraController == null) {
+      _log('stopImageStream skipped');
+      return;
+    }
 
     try {
       await _cameraController!.stopImageStream();
-    } catch (_) {
+      _log('stopImageStream stopped');
+    } catch (error, stackTrace) {
+      _logError('stopImageStream', error, stackTrace);
       // Ignore -- camera may already be in a bad state.
     }
     _isStreaming = false;
@@ -266,7 +530,7 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
 
   /// Whether the camera was paused due to a route being pushed on top.
   ///
-  /// Distinct from [_wasInitializedBeforePause] (which tracks app lifecycle).
+  /// Distinct from [_wasCameraActiveBeforePause] (which tracks app lifecycle).
   /// This prevents the app-lifecycle resumed handler from re-initializing the
   /// camera while the screen is still covered by another route.
   bool _pausedByRoute = false;
@@ -277,11 +541,12 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// screen is not visible. Called by the route-aware wrapper in [CameraScreen]
   /// when a new route is pushed on top.
   void pauseCamera() {
-    if (isInitialized.value) {
+    _log('pauseCamera called');
+    if (_cameraController != null) {
       _pausedByRoute = true;
       // Clear the lifecycle flag so that didChangeAppLifecycleState.resumed
       // does NOT re-init the camera while the screen is still covered.
-      _wasInitializedBeforePause = false;
+      _wasCameraActiveBeforePause = false;
       _disposeCamera();
     }
   }
@@ -293,10 +558,30 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
   /// re-initializes the camera hardware. Called by the route-aware wrapper
   /// in [CameraScreen] when the covering route is popped.
   void resumeCamera() {
+    _log('resumeCamera called');
     _pausedByRoute = false;
     if (!isInitialized.value) {
+      if (_isDisposing) {
+        _pendingResumeInit = true;
+        _log('resumeCamera deferred: dispose in progress');
+        return;
+      }
       _recheckPermissionAndInit();
     }
+  }
+
+  /// Forces a permission re-check and camera re-initialization.
+  ///
+  /// Used by the UI retry state when the camera fails to start.
+  void retryInit() {
+    _log('retryInit called');
+    hasInitError.value = false;
+    if (_isDisposing) {
+      _pendingResumeInit = true;
+      _log('retryInit deferred: dispose in progress');
+      return;
+    }
+    _recheckPermissionAndInit();
   }
 
   // ---------------------------------------------------------------------------
@@ -312,7 +597,8 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
     if (!isFlashOn.value || _cameraController == null) return;
     try {
       await _cameraController!.setFlashMode(FlashMode.off);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      _logError('turnOffFlash', error, stackTrace);
       // Ignore -- camera may already be releasing.
     }
     isFlashOn.value = false;
@@ -331,7 +617,8 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
         newFlash ? FlashMode.torch : FlashMode.off,
       );
       isFlashOn.value = newFlash;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      _logError('toggleFlash', error, stackTrace);
       // Silently ignore -- some devices/cameras do not support flash.
     }
   }
@@ -379,7 +666,8 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
       await _turnOffFlash();
 
       return xFile.path;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      _logError('takePicture', error, stackTrace);
       return null;
     } finally {
       isCapturing.value = false;

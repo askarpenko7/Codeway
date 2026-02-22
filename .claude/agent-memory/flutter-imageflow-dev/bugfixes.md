@@ -76,6 +76,30 @@
 
 **Key files**: `app.dart`, `camera_controller.dart`, `camera_screen.dart`
 
+## iOS Lock/Unlock Lifecycle Race (Camera Stuck Loading)
+**Symptom**: On iOS lock/unlock, lifecycle emits `inactive -> hidden -> paused`. Camera disposes during this chain, but quick unlock can miss a clean re-init path and camera screen stays stuck in loading.
+
+**Root cause**:
+1. Treating `inactive` as immediate dispose trigger is too aggressive; `inactive` is often transient on iOS.
+2. Re-init logic relied too strictly on a single pause flag, so edge timing could skip re-init when controller was disposed/disposal-adjacent.
+3. UI sometimes attempted to read `CameraController.value` while controller was being disposed, causing disposed-controller exceptions.
+
+**Fix (applied)**:
+1. **Debounce `inactive`** in `AppCameraController`:
+   - Add `_inactiveDisposeDebounce` (350ms)
+   - Cancel debounce on `resumed` / `hidden` / `paused` / `detached`
+   - Only dispose on debounce fire if lifecycle is still not `resumed`
+2. **Dispose on true background states** (`hidden`, `paused`, `detached`) via `_handleAppPaused(trigger: ...)`
+3. **Harden resume re-init**:
+   - Re-init when screen is visible (`!_pausedByRoute`) and camera is not initialized, if camera was previously active OR permission is granted with null controller
+   - If dispose is still in progress, set `_pendingResumeInit = true` and re-init after disposal
+4. **Prevent disposed preview reads**:
+   - In `camera_screen.dart`, guard all `cameraCtrl.value` reads with safe helper (`_readCameraValue`) and return empty widgets when unavailable
+
+**Key pattern**:
+- `inactive` is transient on iOS, not a reliable background signal.
+- Prefer: debounce/cancel on `inactive`, immediate dispose on `paused/hidden/detached`, and explicit resume re-init checks with route visibility guard.
+
 ## Previous EXIF/Orientation Fixes (for reference)
 - `ImageOrientation.normalize()` writes to `getApplicationCacheDirectory()/normalized/` (not temp)
 - Processing services call `saveOriginal(normalizedPath)` to copy to persistent docs dir

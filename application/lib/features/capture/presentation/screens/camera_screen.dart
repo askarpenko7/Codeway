@@ -75,6 +75,12 @@ class _CameraScreenState extends State<CameraScreen> with RouteAware {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A10),
       body: Obx(() {
+        if (_controller.isRequestingPermission.value) {
+          return const _CameraLoadingState(
+            key: ValueKey('camera-loading-permission'),
+          );
+        }
+
         // Permission denied state.
         if (!_controller.hasPermission.value) {
           return _NoPermissionState(
@@ -83,7 +89,7 @@ class _CameraScreenState extends State<CameraScreen> with RouteAware {
           );
         }
 
-        // Crossfade between loading indicator and camera viewfinder.
+        // Crossfade between loading indicator, error state, and camera viewfinder.
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 400),
           switchInCurve: Curves.easeOut,
@@ -93,7 +99,15 @@ class _CameraScreenState extends State<CameraScreen> with RouteAware {
                   key: const ValueKey('camera-viewfinder'),
                   controller: _controller,
                 )
-              : const _CameraLoadingState(key: ValueKey('camera-loading')),
+              : _controller.isInitializing.value
+              ? const _CameraLoadingState(key: ValueKey('camera-loading'))
+              : _controller.hasInitError.value
+              ? _CameraErrorState(
+                  key: const ValueKey('camera-error'),
+                  onRetry: _controller.retryInit,
+                  onUseGallery: _controller.pickFromGallery,
+                )
+              : const _CameraLoadingState(key: ValueKey('camera-loading-idle')),
         );
       }),
     );
@@ -111,6 +125,16 @@ class _CameraViewfinder extends StatelessWidget {
 
   final AppCameraController controller;
 
+  CameraValue? _readCameraValue(CameraController cameraCtrl) {
+    try {
+      return cameraCtrl.value;
+    } on CameraException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -119,7 +143,19 @@ class _CameraViewfinder extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         // Camera preview -- fills the entire screen.
-        _buildCameraPreview(mediaQuery),
+        Obx(() {
+          final cameraCtrl = controller.cameraController;
+          final cameraValue = cameraCtrl == null
+              ? null
+              : _readCameraValue(cameraCtrl);
+          if (!controller.isInitialized.value ||
+              cameraCtrl == null ||
+              cameraValue == null ||
+              !cameraValue.isInitialized) {
+            return const SizedBox.expand();
+          }
+          return _buildCameraPreview(mediaQuery, cameraCtrl);
+        }),
 
         // Face detection overlay -- between preview and UI overlays.
         Positioned.fill(
@@ -176,9 +212,15 @@ class _CameraViewfinder extends StatelessWidget {
 
   /// Builds a full-screen camera preview that fills and clips to avoid
   /// letterboxing.
-  Widget _buildCameraPreview(MediaQueryData mediaQuery) {
-    final cameraCtrl = controller.cameraController!;
-    final previewSize = cameraCtrl.value.previewSize;
+  Widget _buildCameraPreview(
+    MediaQueryData mediaQuery,
+    CameraController cameraCtrl,
+  ) {
+    final cameraValue = _readCameraValue(cameraCtrl);
+    if (cameraValue == null || !cameraValue.isInitialized) {
+      return const SizedBox.expand();
+    }
+    final previewSize = cameraValue.previewSize;
     if (previewSize == null) {
       return const SizedBox.expand();
     }
@@ -220,7 +262,10 @@ class _CameraViewfinder extends StatelessWidget {
     final cameraCtrl = controller.cameraController;
     if (cameraCtrl == null) return const [];
 
-    final previewSize = cameraCtrl.value.previewSize;
+    final cameraValue = _readCameraValue(cameraCtrl);
+    if (cameraValue == null || !cameraValue.isInitialized) return const [];
+
+    final previewSize = cameraValue.previewSize;
     if (previewSize == null) return const [];
 
     // Camera previewSize is in landscape sensor orientation.
@@ -307,18 +352,19 @@ class _TopOverlay extends StatelessWidget {
 
           // Flash toggle.
           Obx(
-            () => _CircleButton(
-              onTap: controller.toggleFlash,
-              child: Icon(
-                controller.isFlashOn.value
-                    ? Icons.flash_on_rounded
-                    : Icons.flash_off_rounded,
-                color: controller.isFlashOn.value
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
-                size: 18,
-              ),
-            ),
+            () {
+              final isFlashOn = controller.isFlashOn.value;
+              return _CircleButton(
+                onTap: controller.toggleFlash,
+                size: 40,
+                color: AppColors.textPrimary.withValues(alpha: 0.20),
+                child: Icon(
+                  isFlashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                  color: AppColors.textPrimary,
+                  size: 20,
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -537,6 +583,77 @@ class _CameraLoadingState extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Camera error state
+// =============================================================================
+
+/// Error state shown when the camera failed to initialize.
+///
+/// Provides a retry action plus a fallback to the gallery.
+class _CameraErrorState extends StatelessWidget {
+  const _CameraErrorState({
+    required this.onRetry,
+    required this.onUseGallery,
+    super.key,
+  });
+
+  final VoidCallback onRetry;
+  final VoidCallback onUseGallery;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.videocam_off_outlined,
+                color: AppColors.textSecondary,
+                size: 34,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Camera Unavailable',
+              style: AppTypography.sheetTitle,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'We could not start the camera. Try again or pick an image.',
+              style: AppTypography.sheetBody,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240),
+              child: Column(
+                children: [
+                  AppPrimaryButton(label: 'Try Again', onPressed: onRetry),
+                  const SizedBox(height: 10),
+                  AppSecondaryButton(
+                    label: 'Use Gallery Instead',
+                    onPressed: onUseGallery,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -56,6 +56,7 @@
 - Dismissible.onDismissed is VoidCallback (fire-and-forget) -- reactive list MUST update synchronously to avoid blank-state flash
 - watchAll() pattern: broadcast StreamController + box.watch() setup on first listener, teardown on last cancel
 - iOS paths: store relative in Hive, resolve to absolute at runtime (UUID rotation)
+- iOS camera lifecycle: treat `inactive` as transient (debounce/cancel), dispose on `hidden/paused/detached`, and always gate resume re-init by route visibility (`_pausedByRoute`)
 
 ## Camera (M4 + M10)
 - `AppCameraController` (avoids name conflict with camera package)
