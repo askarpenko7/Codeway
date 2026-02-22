@@ -120,7 +120,11 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
           _disposeCamera();
         }
       case AppLifecycleState.resumed:
-        if (_wasInitializedBeforePause && !isInitialized.value) {
+        // Do not re-init if the camera was paused because a route was pushed
+        // on top -- the camera screen is still not visible.
+        if (_wasInitializedBeforePause &&
+            !isInitialized.value &&
+            !_pausedByRoute) {
           _wasInitializedBeforePause = false;
           _recheckPermissionAndInit();
         }
@@ -256,6 +260,45 @@ class AppCameraController extends GetxController with WidgetsBindingObserver {
         detectedFaces.value = faces;
       }
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Route visibility
+  // ---------------------------------------------------------------------------
+
+  /// Whether the camera was paused due to a route being pushed on top.
+  ///
+  /// Distinct from [_wasInitializedBeforePause] (which tracks app lifecycle).
+  /// This prevents the app-lifecycle resumed handler from re-initializing the
+  /// camera while the screen is still covered by another route.
+  bool _pausedByRoute = false;
+
+  /// Pauses the camera when the screen is covered by another route.
+  ///
+  /// Disposes the camera hardware to free system resources while the camera
+  /// screen is not visible. Called by the route-aware wrapper in [CameraScreen]
+  /// when a new route is pushed on top.
+  void pauseCamera() {
+    if (isInitialized.value) {
+      _pausedByRoute = true;
+      // Clear the lifecycle flag so that didChangeAppLifecycleState.resumed
+      // does NOT re-init the camera while the screen is still covered.
+      _wasInitializedBeforePause = false;
+      _disposeCamera();
+    }
+  }
+
+  /// Resumes the camera when the screen becomes visible again after a route
+  /// above it is popped (e.g. iOS swipe-back gesture).
+  ///
+  /// Re-checks permission (in case the user revoked it while away) and
+  /// re-initializes the camera hardware. Called by the route-aware wrapper
+  /// in [CameraScreen] when the covering route is popped.
+  void resumeCamera() {
+    _pausedByRoute = false;
+    if (!isInitialized.value) {
+      _recheckPermissionAndInit();
+    }
   }
 
   // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import 'package:application/app/app.dart';
 import 'package:application/app/routes.dart';
 import 'package:application/design_system/tokens/tokens.dart';
 import 'package:application/design_system/widgets/widgets.dart';
@@ -23,8 +24,51 @@ import 'package:application/features/capture/presentation/widgets/detection_over
 ///
 /// When camera permission is denied, displays the "Camera -- No Permission"
 /// state with recovery options (Open Settings, Use Gallery Instead).
-class CameraScreen extends GetView<AppCameraController> {
+///
+/// Uses [RouteAware] to pause the camera when covered by another route and
+/// resume it when the user navigates back (including iOS swipe-back gesture).
+class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
+
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends State<CameraScreen> with RouteAware {
+  late final AppCameraController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = Get.find<AppCameraController>();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is ModalRoute<void>) {
+      routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Called when a route is pushed on top of this one (camera becomes hidden).
+  @override
+  void didPushNext() {
+    _controller.pauseCamera();
+  }
+
+  /// Called when the route above this one is popped (camera becomes visible).
+  @override
+  void didPopNext() {
+    _controller.resumeCamera();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +76,10 @@ class CameraScreen extends GetView<AppCameraController> {
       backgroundColor: const Color(0xFF0A0A10),
       body: Obx(() {
         // Permission denied state.
-        if (!controller.hasPermission.value) {
+        if (!_controller.hasPermission.value) {
           return _NoPermissionState(
-            onOpenSettings: controller.openSettings,
-            onUseGallery: controller.pickFromGallery,
+            onOpenSettings: _controller.openSettings,
+            onUseGallery: _controller.pickFromGallery,
           );
         }
 
@@ -44,14 +88,12 @@ class CameraScreen extends GetView<AppCameraController> {
           duration: const Duration(milliseconds: 400),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
-          child: controller.isInitialized.value
+          child: _controller.isInitialized.value
               ? _CameraViewfinder(
                   key: const ValueKey('camera-viewfinder'),
-                  controller: controller,
+                  controller: _controller,
                 )
-              : const _CameraLoadingState(
-                  key: ValueKey('camera-loading'),
-                ),
+              : const _CameraLoadingState(key: ValueKey('camera-loading')),
         );
       }),
     );

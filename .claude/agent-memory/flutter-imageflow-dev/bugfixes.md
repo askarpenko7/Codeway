@@ -62,6 +62,20 @@
 
 **Key insight**: When working with `Dismissible.onDismissed` (which is a `VoidCallback`, not a `Future`), any data mutations must happen synchronously to avoid blank-state flashes. The async persistence can follow as a background operation.
 
+## Camera Not Re-initializing on Swipe-Back Navigation
+**Symptom**: Navigate Camera -> Processing -> Result -> FullScreenPreview, then swipe-back (iOS gesture) to Camera. Camera stays stuck on "Initializing camera..." loading state forever.
+
+**Root cause**: `AppCameraController.onInit()` initializes the camera hardware once. When routes are pushed on top of the camera screen, the controller stays alive (route is still in stack) but `onInit` is never called again on swipe-back. `WidgetsBindingObserver.didChangeAppLifecycleState` only handles app lifecycle (background/foreground), NOT route visibility changes. There was no mechanism to detect when the camera screen became the top visible route again.
+
+**Fix**: Route-aware camera pause/resume using Flutter's `RouteObserver` pattern:
+1. Global `RouteObserver<ModalRoute<void>>` registered in `GetMaterialApp.navigatorObservers` (in `app.dart`)
+2. `CameraScreen` converted from `GetView` to `StatefulWidget` with `RouteAware` mixin
+3. `didPushNext()` calls `controller.pauseCamera()` -- disposes camera hardware when covered
+4. `didPopNext()` calls `controller.resumeCamera()` -- re-checks permission and re-inits camera when uncovered
+5. New `_pausedByRoute` flag in controller prevents `didChangeAppLifecycleState.resumed` from re-initing camera while still covered by a route (edge case: app backgrounded while camera screen is not visible)
+
+**Key files**: `app.dart`, `camera_controller.dart`, `camera_screen.dart`
+
 ## Previous EXIF/Orientation Fixes (for reference)
 - `ImageOrientation.normalize()` writes to `getApplicationCacheDirectory()/normalized/` (not temp)
 - Processing services call `saveOriginal(normalizedPath)` to copy to persistent docs dir
