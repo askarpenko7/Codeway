@@ -13,9 +13,9 @@ Smart Face Detection & Document Scanning with real-time processing.
 | --- | --- | --- |
 | <img src="docs/screenshots/home.png" alt="Home screen" width="260" /> | <img src="docs/screenshots/capture.png" alt="Capture modal" width="260" /> | <img src="docs/screenshots/processing.png" alt="Processing screen" width="260" /> |
 
-| Face Result | Document Result |
-| --- | --- |
-| <img src="docs/screenshots/face-result.PNG" alt="Face result screen" width="260" /> | <img src="docs/screenshots/document-result.png" alt="Document result screen" width="260" /> |
+| Face Result | Document Result | Error Handling |
+| --- | --- | --- |
+| <img src="docs/screenshots/face-result.PNG" alt="Face result screen" width="260" /> | <img src="docs/screenshots/document-result.png" alt="Document result screen" width="260" /> | <img src="docs/screenshots/error-handling.png" alt="Error handling screen" width="260" /> |
 
 ## Architecture
 Clean architecture with feature-first modules and GetX state management.

@@ -120,96 +120,261 @@ class RealtimeDetectionService {
   }
 
   List<Rect> _aggregateTextRects(List<Rect> rawRects) {
-    final validRects = rawRects.where(_isValidRect).toList();
+    final validRects = rawRects.where(_isValidRect).toList(growable: false);
     if (validRects.isEmpty) {
       return const <Rect>[];
     }
 
-    final merged = <Rect>[];
-    for (final rect in _sortRects(validRects)) {
-      var mergedIndex = -1;
-      for (var i = 0; i < merged.length; i++) {
-        if (_shouldMergeTextRects(merged[i], rect)) {
-          mergedIndex = i;
-          break;
-        }
+    final areaFiltered = _filterAreaOutliers(validRects);
+    final candidates = areaFiltered.isEmpty ? validRects : areaFiltered;
+
+    final inliers = _selectDocumentInliers(candidates);
+    final estimationRects = inliers.length >= 2 ? inliers : candidates;
+
+    final lefts =
+        estimationRects.map((rect) => rect.left).toList(growable: false)
+          ..sort();
+    final tops = estimationRects.map((rect) => rect.top).toList(growable: false)
+      ..sort();
+    final rights =
+        estimationRects.map((rect) => rect.right).toList(growable: false)
+          ..sort();
+    final bottoms =
+        estimationRects.map((rect) => rect.bottom).toList(growable: false)
+          ..sort();
+
+    var estimatedBounds = Rect.fromLTRB(
+      _percentile(lefts, 0.10),
+      _percentile(tops, 0.10),
+      _percentile(rights, 0.90),
+      _percentile(bottoms, 0.90),
+    );
+
+    if (!_isValidRect(estimatedBounds)) {
+      return const <Rect>[];
+    }
+
+    estimatedBounds = _applyConservativeDocumentPadding(
+      estimatedBounds,
+      estimationRects,
+    );
+    return <Rect>[estimatedBounds];
+  }
+
+  bool _isValidRect(Rect rect) {
+    if (rect.width < 8 || rect.height < 8) {
+      return false;
+    }
+    final area = rect.width * rect.height;
+    if (area < 120) {
+      return false;
+    }
+    final shortSide = math.max(1.0, math.min(rect.width, rect.height));
+    final longSide = math.max(rect.width, rect.height);
+    final aspectRatio = longSide / shortSide;
+    return aspectRatio <= 16.0;
+  }
+
+  List<Rect> _selectDocumentInliers(List<Rect> rects) {
+    if (rects.length <= 2) {
+      return rects;
+    }
+
+    final centersX =
+        rects
+            .map((rect) => rect.left + (rect.width / 2.0))
+            .toList(growable: false)
+          ..sort();
+    final centersY =
+        rects
+            .map((rect) => rect.top + (rect.height / 2.0))
+            .toList(growable: false)
+          ..sort();
+    final widths = rects.map((rect) => rect.width).toList(growable: false)
+      ..sort();
+    final heights = rects.map((rect) => rect.height).toList(growable: false)
+      ..sort();
+    final areas =
+        rects.map((rect) => rect.width * rect.height).toList(growable: false)
+          ..sort();
+
+    final medianCenterX = _median(centersX);
+    final medianCenterY = _median(centersY);
+    final medianWidth = _median(widths);
+    final medianHeight = _median(heights);
+    final madCenterX = _medianAbsoluteDeviation(centersX, medianCenterX);
+    final madCenterY = _medianAbsoluteDeviation(centersY, medianCenterY);
+    final madWidth = _medianAbsoluteDeviation(widths, medianWidth);
+    final madHeight = _medianAbsoluteDeviation(heights, medianHeight);
+
+    final q1Area = _percentile(areas, 0.25);
+    final q3Area = _percentile(areas, 0.75);
+    final iqrArea = math.max(1.0, q3Area - q1Area);
+    final minArea = math.max(80.0, q1Area - (1.5 * iqrArea));
+    final maxArea = math.max(minArea * 1.5, q3Area + (2.0 * iqrArea));
+
+    final inliers = rects
+        .where(
+          (rect) => _isRectInlier(
+            rect: rect,
+            medianCenterX: medianCenterX,
+            medianCenterY: medianCenterY,
+            medianWidth: medianWidth,
+            medianHeight: medianHeight,
+            madCenterX: madCenterX,
+            madCenterY: madCenterY,
+            madWidth: madWidth,
+            madHeight: madHeight,
+            minArea: minArea,
+            maxArea: maxArea,
+          ),
+        )
+        .toList(growable: false);
+
+    if (inliers.length >= 2) {
+      return inliers;
+    }
+    return rects;
+  }
+
+  bool _isRectInlier({
+    required Rect rect,
+    required double medianCenterX,
+    required double medianCenterY,
+    required double medianWidth,
+    required double medianHeight,
+    required double madCenterX,
+    required double madCenterY,
+    required double madWidth,
+    required double madHeight,
+    required double minArea,
+    required double maxArea,
+  }) {
+    final centerX = rect.left + (rect.width / 2.0);
+    final centerY = rect.top + (rect.height / 2.0);
+    final area = rect.width * rect.height;
+
+    final centerXTolerance = math.max(24.0, madCenterX * 3.5);
+    final centerYTolerance = math.max(24.0, madCenterY * 3.5);
+    final widthTolerance = math.max(16.0, madWidth * 3.2);
+    final heightTolerance = math.max(16.0, madHeight * 3.2);
+
+    final centerXInRange = (centerX - medianCenterX).abs() <= centerXTolerance;
+    final centerYInRange = (centerY - medianCenterY).abs() <= centerYTolerance;
+    final widthInRange = (rect.width - medianWidth).abs() <= widthTolerance;
+    final heightInRange = (rect.height - medianHeight).abs() <= heightTolerance;
+    final areaInRange = area >= minArea && area <= maxArea;
+
+    return centerXInRange &&
+        centerYInRange &&
+        widthInRange &&
+        heightInRange &&
+        areaInRange;
+  }
+
+  List<Rect> _filterAreaOutliers(List<Rect> rects) {
+    if (rects.length <= 1) {
+      return rects;
+    }
+
+    if (rects.length == 2) {
+      final areaA = rects[0].width * rects[0].height;
+      final areaB = rects[1].width * rects[1].height;
+      final ratio =
+          math.max(areaA, areaB) / math.max(1.0, math.min(areaA, areaB));
+      if (ratio > 8.0) {
+        return <Rect>[areaA <= areaB ? rects[0] : rects[1]];
       }
-
-      if (mergedIndex >= 0) {
-        merged[mergedIndex] = _enclose(merged[mergedIndex], rect);
-      } else {
-        merged.add(rect);
-      }
+      return rects;
     }
 
-    final paddedRects = _sortRects(merged.map(_padTextRect));
-    if (paddedRects.length <= 1) {
-      return paddedRects;
-    }
+    final areas =
+        rects.map((rect) => rect.width * rect.height).toList(growable: false)
+          ..sort();
+    final q1 = _percentile(areas, 0.25);
+    final q3 = _percentile(areas, 0.75);
+    final iqr = math.max(1.0, q3 - q1);
+    final minArea = math.max(90.0, q1 - (1.5 * iqr));
+    final maxArea = math.max(minArea * 1.5, q3 + (2.0 * iqr));
 
-    final enclosing = _encloseAll(paddedRects);
-    final enclosingArea = enclosing.width * enclosing.height;
-    final totalArea = paddedRects.fold<double>(
-      0,
-      (sum, rect) => sum + (rect.width * rect.height),
-    );
-
-    final shouldUseSingleRect =
-        paddedRects.length >= 3 ||
-        (enclosingArea > 0 && (totalArea / enclosingArea) > 0.42);
-
-    return shouldUseSingleRect ? <Rect>[enclosing] : paddedRects;
+    return rects
+        .where((rect) {
+          final area = rect.width * rect.height;
+          return area >= minArea && area <= maxArea;
+        })
+        .toList(growable: false);
   }
 
-  bool _isValidRect(Rect rect) => rect.width >= 8 && rect.height >= 8;
+  Rect _applyConservativeDocumentPadding(Rect bounds, List<Rect> sourceRects) {
+    final widths = sourceRects.map((rect) => rect.width).toList(growable: false)
+      ..sort();
+    final heights =
+        sourceRects.map((rect) => rect.height).toList(growable: false)..sort();
+    final medianWidth = _median(widths);
+    final medianHeight = _median(heights);
 
-  bool _shouldMergeTextRects(Rect a, Rect b) {
-    if (a.overlaps(b)) {
-      return true;
-    }
+    final horizontalPad = (bounds.width * 0.05)
+        .clamp(6.0, math.max(18.0, medianWidth))
+        .toDouble();
+    final topPad = (bounds.height * 0.08)
+        .clamp(8.0, math.max(24.0, medianHeight * 2.0))
+        .toDouble();
+    final bottomPad = (bounds.height * 0.12)
+        .clamp(10.0, math.max(32.0, medianHeight * 2.8))
+        .toDouble();
 
-    final minSide = math.min(
-      math.min(a.width, a.height),
-      math.min(b.width, b.height),
-    );
-    final proximity = math.max(10.0, minSide * 0.35);
-    return a.inflate(proximity).overlaps(b);
-  }
-
-  Rect _padTextRect(Rect rect) {
-    final pad = math.max(6.0, math.min(rect.width, rect.height) * 0.08);
     return Rect.fromLTRB(
-      rect.left - pad,
-      rect.top - pad,
-      rect.right + pad,
-      rect.bottom + pad,
+      math.max(0.0, bounds.left - horizontalPad),
+      math.max(0.0, bounds.top - topPad),
+      bounds.right + horizontalPad,
+      bounds.bottom + bottomPad,
     );
   }
 
-  Rect _enclose(Rect a, Rect b) {
-    return Rect.fromLTRB(
-      math.min(a.left, b.left),
-      math.min(a.top, b.top),
-      math.max(a.right, b.right),
-      math.max(a.bottom, b.bottom),
-    );
+  double _medianAbsoluteDeviation(
+    List<double> sortedValues,
+    double medianValue,
+  ) {
+    if (sortedValues.isEmpty) {
+      return 0.0;
+    }
+    final deviations =
+        sortedValues
+            .map((value) => (value - medianValue).abs())
+            .toList(growable: false)
+          ..sort();
+    return _median(deviations);
   }
 
-  Rect _encloseAll(List<Rect> rects) {
-    var left = rects.first.left;
-    var top = rects.first.top;
-    var right = rects.first.right;
-    var bottom = rects.first.bottom;
-
-    for (var i = 1; i < rects.length; i++) {
-      final rect = rects[i];
-      left = math.min(left, rect.left);
-      top = math.min(top, rect.top);
-      right = math.max(right, rect.right);
-      bottom = math.max(bottom, rect.bottom);
+  double _percentile(List<double> sortedValues, double percentile) {
+    if (sortedValues.isEmpty) {
+      return 0;
+    }
+    if (sortedValues.length == 1) {
+      return sortedValues.first;
     }
 
-    return Rect.fromLTRB(left, top, right, bottom);
+    final clampedPercentile = percentile.clamp(0.0, 1.0).toDouble();
+    final rank = clampedPercentile * (sortedValues.length - 1);
+    final lowerIndex = rank.floor();
+    final upperIndex = rank.ceil();
+    if (lowerIndex == upperIndex) {
+      return sortedValues[lowerIndex];
+    }
+    final weight = rank - lowerIndex;
+    return sortedValues[lowerIndex] * (1 - weight) +
+        sortedValues[upperIndex] * weight;
+  }
+
+  double _median(List<double> sortedValues) {
+    if (sortedValues.isEmpty) {
+      return 0;
+    }
+    final middle = sortedValues.length ~/ 2;
+    if (sortedValues.length.isOdd) {
+      return sortedValues[middle];
+    }
+    return (sortedValues[middle - 1] + sortedValues[middle]) / 2.0;
   }
 
   List<Rect> _sortRects(Iterable<Rect> rects) {
